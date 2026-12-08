@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VERSA · Sua evolução. Seu ritmo.</title>
+<meta name="claude:search" content="Aplicativo de celular VERSA, em português, para acompanhamento feminino de rotina, alimentação, treino, autocuidado e bem-estar. A usuária registra o humor, organiza agenda e metas da semana, vê sugestões de refeições e treinos e conversa com uma assistente. Visual elegante em tons de vinho, rosé e nude, com navegação inferior de quatro abas.">
+<meta name="description" content="VERSA: sua companheira de rotina, alimentação, treino, autocuidado e bem-estar.">
+<meta name="theme-color" content="#F4E3DD">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="VERSA">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/*STYLE*/
+html,body{height:100%;overscroll-behavior:none}
+body{background:#FAF5F1;-webkit-text-size-adjust:100%}
+@media (min-width:560px){body{background:#EFE3DA}}
+.vw-overlay{position:fixed;inset:0;z-index:50;background:#FAF5F1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 28px calc(32px + env(safe-area-inset-bottom));box-sizing:border-box;font-family:Inter,system-ui,sans-serif;color:#2E1B20;text-align:center}
+.vw-overlay[hidden]{display:none}
+.vw-logo{font-family:'Cormorant Garamond',Georgia,serif;font-size:44px;letter-spacing:16px;color:#6B2737;font-weight:500;margin-right:-16px}
+.vw-slogan{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:20px;color:#75585D;margin-top:4px}
+.vw-card{width:100%;max-width:380px;margin-top:40px;background:#FFFCFA;border:1px solid #ECDDD5;border-radius:28px;padding:24px 22px;box-sizing:border-box;text-align:left}
+.vw-card h1{font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:28px;line-height:1.15;margin:0 0 6px}
+.vw-card p{font-size:14.5px;line-height:1.5;color:#4A2A31;margin:0 0 16px}
+.vw-card input{width:100%;box-sizing:border-box;border:1px solid #E2CFC6;background:#FAF5F1;border-radius:22px;padding:14px 18px;font-size:16px;color:#2E1B20}
+.vw-btn{width:100%;margin-top:14px;border:0;background:#6B2737;color:#FFF7F4;border-radius:26px;min-height:52px;font-size:16px;font-weight:500}
+.vw-btn[disabled]{opacity:.45}
+.vw-note{font-size:12.5px;color:#75585D;margin-top:18px;line-height:1.5;max-width:360px}
+.vw-sheet{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:center;padding:0 12px calc(12px + env(safe-area-inset-bottom));pointer-events:none;font-family:Inter,system-ui,sans-serif}
+.vw-sheet[hidden]{display:none}
+.vw-sheet-in{pointer-events:auto;width:100%;max-width:496px;background:#6B2737;color:#FFF7F4;border-radius:26px;padding:18px 18px 16px;box-shadow:0 12px 40px rgba(46,27,32,.25);box-sizing:border-box}
+.vw-sheet-in strong{font-family:'Cormorant Garamond',Georgia,serif;font-size:22px;font-weight:500;display:block}
+.vw-sheet-in p{margin:6px 0 12px;font-size:14px;line-height:1.5;color:#F7E8E4}
+.vw-row{display:flex;gap:10px}
+.vw-row button{flex:1;min-height:44px;border-radius:22px;font-size:14.5px;font-weight:500}
+.vw-ok{border:0;background:#FFF7F4;color:#6B2737}
+.vw-later{border:1.5px solid #F2D9D4;background:transparent;color:#FFF7F4}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<template id="tpl"><!--TEMPLATE--></template>
+
+<div class="vw-overlay" id="boasvindas" hidden>
+  <div class="vw-logo">VERSA</div>
+  <div class="vw-slogan">Sua evolução. Seu ritmo.</div>
+  <form class="vw-card" id="bvForm">
+    <h1>Que bom ter você aqui.</h1>
+    <p>Eu sou a VERSA, sua companheira de rotina, alimentação, treino e autocuidado. Como você gosta de ser chamada?</p>
+    <label for="bvNome" style="position:absolute;left:-9999px">Seu nome</label>
+    <input id="bvNome" autocomplete="given-name" placeholder="Seu nome" maxlength="60">
+    <button class="vw-btn" id="bvBtn" disabled>Começar</button>
+  </form>
+  <div class="vw-note">Versão de teste gratuita. Seus dados ficam guardados só neste celular.</div>
+</div>
+
+<div class="vw-sheet" id="instalar" hidden>
+  <div class="vw-sheet-in" role="dialog" aria-labelledby="instTitulo">
+    <strong id="instTitulo">Tenha a VERSA na sua tela inicial</strong>
+    <p id="instTexto"></p>
+    <div class="vw-row">
+      <button class="vw-later" id="instDepois">Agora não</button>
+      <button class="vw-ok" id="instOk">Instalar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/*RUNTIME*/
+</script>
+<script>
+/*LOGIC*/
+</script>
+<script>
+(function () {
+  var app = versaMount(VersaApp, document.getElementById('tpl'), document.getElementById('app'));
+
+  /* Boas-vindas: pergunta o nome no primeiro acesso */
+  var ov = document.getElementById('boasvindas'), inp = document.getElementById('bvNome'), btn = document.getElementById('bvBtn');
+  function precisaNome() { return !((app.state.av && app.state.av.nome) || '').trim(); }
+  if (precisaNome()) { ov.hidden = false; setTimeout(function () { inp.focus(); }, 300); }
+  inp.addEventListener('input', function () { btn.disabled = !inp.value.trim(); });
+  document.getElementById('bvForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var nome = inp.value.trim(); if (!nome) return;
+    var primeiro = nome.split(/\s+/)[0];
+    app.setState({
+      av: Object.assign({}, app.state.av, { nome: nome }),
+      inicio: Date.now(),
+      msgs: [{ from: 'v', text: 'Oi, ' + primeiro + '! Eu sou a VERSA. Como posso cuidar de você hoje?' }]
+    });
+    ov.hidden = true;
+    setTimeout(mostrarInstalar, 1500);
+  });
+
+  /* Convite para instalar com ícone na tela inicial */
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  var ua = navigator.userAgent;
+  var isIOS = /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && 'ontouchend' in document);
+  var deferred = null;
+  var sheet = document.getElementById('instalar'), txt = document.getElementById('instTexto'), ok = document.getElementById('instOk');
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; mostrarInstalar(); });
+  function adiado() { try { return Date.now() < +(localStorage.getItem('versa:instalarDepois') || 0); } catch (e) { return false; } }
+  function mostrarInstalar() {
+    if (standalone || adiado() || precisaNome()) return;
+    if (deferred) {
+      txt.textContent = 'Instale a VERSA e abra direto pelo ícone, como qualquer outro aplicativo.';
+      ok.hidden = false; ok.textContent = 'Instalar';
+    } else if (isIOS) {
+      txt.textContent = 'No Safari, toque em Compartilhar (o quadrado com a seta para cima) e depois em "Adicionar à Tela de Início".';
+      ok.hidden = false; ok.textContent = 'Entendi';
+    } else if (/android/i.test(ua)) {
+      txt.textContent = 'No Chrome, toque nos três pontinhos no canto de cima e depois em "Instalar app" ou "Adicionar à tela inicial".';
+      ok.hidden = false; ok.textContent = 'Entendi';
+    } else return;
+    sheet.hidden = false;
+  }
+  function fechar(dias) {
+    sheet.hidden = true;
+    try { localStorage.setItem('versa:instalarDepois', String(Date.now() + dias * 864e5)); } catch (e) {}
+  }
+  document.getElementById('instDepois').addEventListener('click', function () { fechar(3); });
+  ok.addEventListener('click', function () {
+    if (deferred) { deferred.prompt(); deferred.userChoice.finally(function () { deferred = null; fechar(30); }); }
+    else fechar(7);
+  });
+  window.addEventListener('appinstalled', function () { fechar(365); });
+  if (!precisaNome()) setTimeout(mostrarInstalar, 2500);
+
+  /* Funciona mesmo sem internet depois do primeiro acesso */
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
+})();
+</script>
+</body>
+</html>

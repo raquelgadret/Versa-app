@@ -1,0 +1,425 @@
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const hojeIdx = (new Date().getDay() + 6) % 7;
+    const it = (text) => ({ text: text, done: false });
+    const ag = (pairs) => pairs.map((x) => ({ hora: x[0], text: x[1] }));
+    const util = (i) => ({
+      agenda: ag(i === 2 ? [['07:00', 'Café da manhã com calma'], ['12:30', 'Almoço com proteína'], ['15:00', 'Consulta médica'], ['18:00', 'Academia']]
+        : [['07:00', 'Café da manhã com calma'], ['10:30', 'Reunião de equipe'], ['18:00', 'Academia'], ['21:30', 'Ritual noturno']]),
+      prios: [it('Treino + 30 min de cardio'), it(i === 0 ? 'Preparar marmitas da semana' : 'Comer com calma nas refeições'), it('Dormir antes das 23h')],
+      tasks: [it('Beber 2 litros de água'), it('Treino na academia + cardio'), it(i === 0 ? 'Comprar frutas da semana' : 'Responder e-mails importantes'), it('Ler 10 páginas')],
+      rits: [it('Respiração consciente ao acordar'), it('Pausa de 15 min sem celular'), it(i === 4 ? 'Taça de vinho e música boa' : 'Skincare noturno'), it('Chá antes de dormir')]
+    });
+    const sab = { agenda: ag([['09:00', 'Caminhada ao ar livre'], ['11:00', 'Mercado da semana'], ['16:00', 'Salão ou manicure'], ['20:00', 'Jantar com quem eu amo']]),
+      prios: [it('Descansar de verdade'), it('Tempo com quem eu amo'), it('Fazer algo só por mim')],
+      tasks: [it('Beber 2 litros de água'), it('Mercado da semana'), it('Ler 10 páginas')],
+      rits: [it('Banho demorado e máscara facial'), it('Hidratação no cabelo'), it('Um filme sem culpa')] };
+    const dom = { agenda: ag([['09:30', 'Café da manhã sem pressa'], ['12:00', 'Almoço em família'], ['17:00', 'Planejar a semana'], ['21:30', 'Dormir cedo']]),
+      prios: [it('Planejar a semana com calma'), it('Preparar as marmitas'), it('Dormir cedo')],
+      tasks: [it('Beber 2 litros de água'), it('Separar roupas da semana'), it('Preparar marmitas')],
+      rits: [it('Caminhada leve ao ar livre'), it('Escrever 3 intenções para a semana'), it('Dormir até 22h30')] };
+    const aguaSeed = [8, 6, 7, 5, 8, 4, 6];
+    const days = [0, 1, 2, 3, 4].map(util).concat([sab, dom]).map((d, i) => {
+      const o = Object.assign({ dieta: {}, dietaSalva: false, agua: i < hojeIdx ? aguaSeed[i] : i === hojeIdx ? 3 : 0 }, d);
+      if (i < hojeIdx) {
+        const mark = (arr, f) => arr.map((x, j) => Object.assign({}, x, { done: f(j) }));
+        o.tasks = mark(o.tasks, (j) => (i * 3 + j) % 4 !== 0);
+        o.prios = mark(o.prios, (j) => j < (i % 2 === 0 ? 3 : 2));
+        o.rits = mark(o.rits, (j) => (i + j) % 3 !== 0);
+      }
+      return o;
+    });
+    const exDone = {};
+    for (let i = 0; i < hojeIdx && i < 5; i++) for (let j = 0; j < 7; j++) if (i % 2 === 0 || j < 4) exDone[i + '-' + j] = true;
+    this.state = {
+      tab: 'inicio', sub: null, mood: null, closed: false, gratidao: '', ciAgenda: null,
+      d: hojeIdx, days: days, edit: {}, semSel: hojeIdx,
+      av: { nome: 'Raquel', idade: '', profissao: '', objetivos: ['Emagrecer'], local: 'Academia', nivel: 'Iniciante', apoio: [], conte: '' }, avFeita: false,
+      alimModo: 'sugestao', kcal: 1,
+      treinoModo: 'montado', exDone: exDone, exAberto: null, meuTreino: ['', '', '', '', '', '', ''], treinoSalvoMsg: false,
+      topic: 'Geral', draft: '', typing: false,
+      msgs: [{ from: 'v', text: 'Oi, Raquel! Como posso cuidar de você hoje?' }]
+    };
+    this.scrollEl = null;
+  }
+  componentDidUpdate(prevProps, prevState) {
+    const el = this.scrollEl; if (!el) return;
+    const s = this.state;
+    if (prevState.tab !== s.tab || prevState.sub !== s.sub) {
+      el.scrollTop = s.tab === 'chat' && !s.sub ? el.scrollHeight : 0;
+    } else if (s.tab === 'chat' && (prevState.msgs.length !== s.msgs.length || prevState.typing !== s.typing)) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }
+  resposta(texto, topic) {
+    const t = texto.toLowerCase();
+    const R = {
+      rel: 'Relacionamento mexe com a gente, né? Me conta com calma o que aconteceu. Uma dica que sempre ajuda: antes de responder no calor do momento, respire e fale sobre como você se sentiu, não sobre o que ele fez de errado. Estou do seu lado.',
+      look: 'Para um primeiro encontro, aposte em algo que você se sinta você mesma: um vestido midi ou uma calça de alfaiataria com uma blusa leve, um sapato confortável e um acessório que tenha a sua cara. Me conta onde vai ser que eu te ajudo a fechar o look!',
+      filhos: 'Ser mãe e dar conta de tudo é muita coisa, e você não precisa fazer sozinha. Me conta a idade deles e o que está pegando: rotina de sono, birra, escola ou falta de tempo para você? A gente pensa junta em algo prático.',
+      alim: 'Que tal uma salada morna de quinoa com legumes assados, frango desfiado e um fio de azeite? Leve, nutritiva e rápida. Lembrando: é uma sugestão de alimentação saudável, não uma dieta.',
+      treino: 'Seu treino de hoje já está na aba Treino, com cada exercício, séries e como fazer. E no final, 30 minutos de cardio. Bora?',
+      bem: 'Sinto muito que esteja assim. Respira comigo: inspire em 4 tempos, segure 4, solte em 6. Estou aqui, pode me contar o que está pesando hoje.',
+      org: 'Vamos simplificar: escolha 3 prioridades para hoje e deixe o resto para depois. Suas metas do dia estão na aba Minha rotina, e você pode editar do seu jeito.'
+    };
+    const porTopico = { 'Relacionamento': 'rel', 'Look e estilo': 'look', 'Filhos': 'filhos', 'Alimentação': 'alim', 'Treino': 'treino', 'Bem-estar': 'bem', 'Organização': 'org' };
+    if (/namor|marido|relacion|encontro com|crush|ciúme|ciume|briga|ex |casamento/.test(t)) return R.rel;
+    if (/look|roupa|vestir|usar no|cabelo|maquia|estilo/.test(t)) return R.look;
+    if (/filh|criança|crianca|bebê|bebe|mãe|mae|escola/.test(t)) return R.filhos;
+    if (porTopico[topic]) return R[porTopico[topic]];
+    if (/almo|jant|comer|aliment|receita|fome|lanche|caf[eé]|dieta/.test(t)) return R.alim;
+    if (/trein|exerc|academia|cardio|emagrec|peso/.test(t)) return R.treino;
+    if (/cansad|triste|ansio|estress|difícil|dificil|sozinha|chor/.test(t)) return R.bem;
+    if (/agenda|rotina|organiz|tempo|tarefa|correria/.test(t)) return R.org;
+    return 'Que bom ter você aqui. Pode falar comigo sobre qualquer coisa: rotina, alimentação, treino, relacionamento, look, filhos ou só desabafar. Por onde você quer começar?\n\n(Conversa demonstrativa: em breve vou responder de verdade.)';
+  }
+  enviarTexto(txt) {
+    const texto = (txt || '').trim(); if (!texto || this.state.typing) return;
+    const topic = this.state.topic;
+    this.setState({ msgs: this.state.msgs.concat([{ from: 'u', text: texto }]), draft: '', typing: true });
+    setTimeout(() => {
+      this.setState({ typing: false, msgs: this.state.msgs.concat([{ from: 'v', text: this.resposta(texto, topic) }]) });
+    }, 1100);
+  }
+  renderVals() {
+    const s = this.state;
+    const set = (o) => this.setState(o);
+    const view = s.sub || s.tab;
+    const h = new Date().getHours();
+    const saudacao = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+    const ROSE = '#F2D9D4', VINHO = '#6B2737', MUTED = '#75585D';
+
+    const moodsDef = [
+      ['Radiante', '#F6C9CF', 'M8 13.5c1.5 3 6.5 3 8 0', 'Que energia linda! Aproveite para fazer o treino completo hoje.'],
+      ['Bem', '#F4D9B8', 'M9 14.5c1.2 1.4 4.8 1.4 6 0', 'Que bom! Vamos manter esse ritmo com leveza.'],
+      ['Neutra', '#EADFD6', 'M9 15h6', 'Tudo bem ter dias assim. Um passo pequeno já conta.'],
+      ['Cansada', '#E3D3E0', 'M9 16c1.5-1 4.5-1 6 0', 'Hoje pode ser um treino leve de alongamento. Descansar também é evoluir.'],
+      ['Sensível', '#D9DCE8', 'M8.5 16.5c2-2 5-2 7 0', 'Estou aqui com você. Quer conversar um pouco com a VERSA?']
+    ];
+    const moods = moodsDef.map((m, i) => ({
+      label: m[0], tone: m[1], mouth: m[2], on: s.mood === i,
+      bg: s.mood === i ? '#F7E8E4' : '#FFFCFA', border: s.mood === i ? VINHO : '#ECDDD5',
+      pick: () => set({ mood: i })
+    }));
+
+    const openSub = (k) => () => set({ sub: k });
+    const icons = {
+      alim: 'M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l7-7',
+      treino: 'M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12',
+      org: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
+      auto: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z'
+    };
+    const areas = [
+      { title: 'Alimentação', sub: 'Sua dieta ou sugestões', icon: icons.alim, open: openSub('alimentacao') },
+      { title: 'Treino', sub: 'Academia + cardio', icon: icons.treino, open: openSub('treino') },
+      { title: 'Organização', sub: '3 prioridades', icon: icons.org, open: () => set({ tab: 'rotina', sub: null }) },
+      { title: 'Autocuidado', sub: 'Rituais de hoje', icon: icons.auto, open: openSub('autocuidado') }
+    ];
+    const areasRotina = [areas[0], areas[1], areas[3]];
+    const temasAmiga = [
+      ['Relacionamento', 'Conversas, conflitos e conexão', 'M7 8h10M7 12h6M4 5h16v11H9l-5 4z', 'Relacionamento'],
+      ['Look e estilo', 'Do dia a dia ao primeiro encontro', 'M12 7a2 2 0 1 1 2 2c-1 .5-2 1-2 2v1M3 19l9-6 9 6z', 'Look e estilo'],
+      ['Filhos', 'Rotina, sono, escola e você', 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c.5-3.5 3-5 6-5s5.5 1.5 6 5M17 11a2.5 2.5 0 1 0 0-5M16 15c3 0 4.5 1.5 5 5', 'Filhos'],
+      ['Desabafar', 'Sem julgamento, quando precisar', 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z', 'Bem-estar']
+    ].map((x) => ({ title: x[0], sub: x[1], icon: x[2], open: () => set({ tab: 'chat', sub: null, topic: x[3] }) }));
+
+    const semCurto = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+    const semLongo = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
+    const hojeIdx = (new Date().getDay() + 6) % 7;
+    const diaNome = (i) => semLongo[i].charAt(0).toUpperCase() + semLongo[i].slice(1) + (i < 5 ? '-feira' : '');
+    const diasSemana = semCurto.map((d, i) => ({ sem: d, hoje: i === hojeIdx ? 'hoje' : '', on: s.d === i, aria: diaNome(i) + (i === hojeIdx ? ', hoje' : ''),
+      bg: s.d === i ? VINHO : '#FFFCFA', fg: s.d === i ? '#FFF7F4' : '#2E1B20',
+      pick: () => set({ d: i, exAberto: null, treinoSalvoMsg: false }) }));
+    const updDay = (di, key, fn) => {
+      const nd = this.state.days.slice(); const o = Object.assign({}, nd[di]); o[key] = fn(o[key]); nd[di] = o; set({ days: nd });
+    };
+    const mkList = (id, di, key, o) => {
+      const arr = s.days[di][key]; const editing = !!s.edit[id];
+      const quando = di === hojeIdx ? 'hoje' : semLongo[di];
+      return { editing, viewing: !editing, vazio: arr.length === 0,
+        btn: editing ? 'Pronto' : 'Editar', btnBg: editing ? VINHO : '#FFFCFA', btnFg: editing ? '#FFF7F4' : VINHO,
+        nota: editing ? 'Escreva do seu jeito, apague ou adicione o que quiser.' : 'Sugestões da VERSA para ' + quando + '. Toque em Editar e deixe do seu jeito.',
+        addLabel: o.add,
+        toggleEdit: () => set({ edit: Object.assign({}, this.state.edit, { [id]: !editing }) }),
+        add: () => updDay(di, key, (a) => a.concat([o.blank()])),
+        items: arr.map((x, i) => ({ text: x.text, hora: x.hora, done: !!x.done, n: String(i + 1),
+          dot: x.done ? '#84394A' : 'transparent', fg: x.done ? MUTED : '#2E1B20', deco: x.done ? 'line-through' : 'none',
+          aria: o.item + ' ' + (i + 1), ariaHora: 'Horário ' + (i + 1), removeLabel: 'Remover ' + (x.text || o.item.toLowerCase()),
+          toggle: () => updDay(di, key, (a) => a.map((y, j) => j === i ? Object.assign({}, y, { done: !y.done }) : y)),
+          onChange: (e) => { const v = e.target.value; updDay(di, key, (a) => a.map((y, j) => j === i ? Object.assign({}, y, { text: v }) : y)); },
+          onHora: (e) => { const v = e.target.value; updDay(di, key, (a) => a.map((y, j) => j === i ? Object.assign({}, y, { hora: v }) : y)); },
+          remove: () => updDay(di, key, (a) => a.filter((y, j) => j !== i)) }))
+      };
+    };
+    const diL = view === 'inicio' ? hojeIdx : s.d;
+    const agHome = mkList('agHome', hojeIdx, 'agenda', { add: 'Adicionar compromisso', item: 'Compromisso', blank: () => ({ hora: '', text: '' }) });
+    const agRot = mkList('agRot', s.d, 'agenda', { add: 'Adicionar compromisso', item: 'Compromisso', blank: () => ({ hora: '', text: '' }) });
+    const taskL = mkList('tasks', diL, 'tasks', { add: 'Adicionar meta', item: 'Meta', blank: () => ({ text: '', done: false }) });
+    const prioL = mkList('prios', diL, 'prios', { add: 'Adicionar prioridade', item: 'Prioridade', blank: () => ({ text: '', done: false }) });
+    const ritL = mkList('rits', s.d, 'rits', { add: 'Adicionar ritual', item: 'Ritual', blank: () => ({ text: '', done: false }) });
+
+    const hojeD = s.days[hojeIdx];
+    const tFeitas = hojeD.tasks.filter((x) => x.done).length, tTot = hojeD.tasks.length;
+    const pFeitas = hojeD.prios.filter((x) => x.done).length, pTot = hojeD.prios.length;
+    const ciTarefas = 'Você marcou ' + tFeitas + ' de ' + tTot + ' metas do dia. ' +
+      (tTot && tFeitas === tTot ? 'Que orgulho!' : tFeitas > 0 ? 'Cada uma conta, de verdade.' : 'Tudo bem, amanhã é outro dia.');
+    const ciAgendaOps = [['sim', 'Sim'], ['parte', 'Em parte'], ['nao', 'Ainda não']].map((x) => ({ label: x[1], on: s.ciAgenda === x[0],
+      bg: s.ciAgenda === x[0] ? VINHO : '#FFFCFA', fg: s.ciAgenda === x[0] ? '#FFF7F4' : '#2E1B20', pick: () => set({ ciAgenda: x[0] }) }));
+    const nota = ((tTot ? tFeitas / tTot : 0) + (pTot ? pFeitas / pTot : 0) + ({ sim: 1, parte: 0.5, nao: 0 }[s.ciAgenda] || 0)) / 3;
+    const ciMensagem = nota >= 0.75 ? 'Que dia, ' + (((s.av.nome || '').trim().split(/\s+/)[0]) || 'você') + '! Você cuidou do que importava. Tenha orgulho de você e descanse bem.'
+      : nota >= 0.35 ? 'Você fez o que deu, e isso já é muito. Amanhã a gente reorganiza junto, no seu ritmo. Descanse bem.'
+      : 'Tem dias que são assim, e está tudo bem. Você não está atrasada, está vivendo. Amanhã é um novo começo, e eu estou aqui com você.';
+
+    const topicsDef = ['Geral', 'Relacionamento', 'Look e estilo', 'Filhos', 'Alimentação', 'Treino', 'Organização', 'Bem-estar'];
+    const topics = topicsDef.map((t) => ({ label: t, on: s.topic === t,
+      bg: s.topic === t ? VINHO : '#FFFCFA', fg: s.topic === t ? '#FFF7F4' : '#4A2A31', pick: () => set({ topic: t }) }));
+    const msgs = s.msgs.map((m) => m.from === 'u'
+      ? { text: m.text, align: 'flex-end', bg: VINHO, fg: '#FFF7F4', border: VINHO, radius: '22px 22px 6px 22px' }
+      : { text: m.text, align: 'flex-start', bg: '#FFFCFA', fg: '#2E1B20', border: '#ECDDD5', radius: '22px 22px 22px 6px' });
+    const sugDef = {
+      'Geral': ['Quero organizar minha rotina', 'Me dá uma motivação para hoje', 'Só quero desabafar'],
+      'Alimentação': ['Quero uma ideia de almoço leve', 'O que comer antes do treino?'],
+      'Treino': ['Qual meu treino de hoje?', 'Tenho só 15 minutos'],
+      'Organização': ['Me ajuda com a agenda de hoje', 'Estou sem tempo para nada'],
+      'Bem-estar': ['Estou ansiosa hoje', 'Me ajuda a dormir melhor'],
+      'Relacionamento': ['Brigamos e não sei o que dizer', 'Como manter a conexão no dia a dia?'],
+      'Look e estilo': ['Look para o primeiro encontro', 'O que usar numa entrevista?'],
+      'Filhos': ['Meu filho não quer dormir', 'Como ter tempo para mim sendo mãe?']
+    };
+    const sugestoes = sugDef[s.topic].map((t) => ({ text: t, send: () => this.enviarTexto(t) }));
+
+    const copos = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({
+      bg: i < s.days[s.d].agua ? '#C98F99' : '#FFFCFA', label: 'Copo ' + (i + 1),
+      tap: () => updDay(s.d, 'agua', (a) => a === i + 1 ? i : i + 1)
+    }));
+    const pill2 = (on) => ({ bg: on ? VINHO : 'transparent', fg: on ? '#FFF7F4' : '#4A2A31' });
+    const alimModos = [['sugestao', 'Quero sugestões'], ['propria', 'Tenho minha dieta']].map((m) =>
+      Object.assign({ label: m[1], on: s.alimModo === m[0], pick: () => set({ alimModo: m[0] }) }, pill2(s.alimModo === m[0])));
+    const planos = [
+      ['1.000', [
+        ['Café da manhã', '250 kcal', '1 pão francês sem miolo com 1 ovo mexido e café com leite desnatado.'],
+        ['Almoço', '350 kcal', '3 colheres de arroz, 2 de feijão, 1 filé de frango grelhado e salada à vontade.'],
+        ['Lanche', '150 kcal', '1 iogurte natural com 1 banana pequena.'],
+        ['Jantar', '250 kcal', 'Omelete de 2 ovos com tomate e espinafre, e salada verde.']]],
+      ['1.200', [
+        ['Café da manhã', '300 kcal', '2 fatias de pão integral com queijo branco, 1 fruta e café com leite.'],
+        ['Almoço', '430 kcal', '4 colheres de arroz, 2 de feijão, 1 filé de frango ou carne magra, legumes e salada.'],
+        ['Lanche', '200 kcal', '1 iogurte natural com 2 colheres de aveia e 1 fruta.'],
+        ['Jantar', '270 kcal', 'Wrap integral com frango desfiado, alface e tomate.']]],
+      ['1.500', [
+        ['Café da manhã', '400 kcal', '2 fatias de pão integral, 2 ovos mexidos, 1 fruta e café com leite.'],
+        ['Almoço', '500 kcal', '5 colheres de arroz, 1 concha de feijão, 1 filé de frango, legumes cozidos e salada.'],
+        ['Lanche', '300 kcal', 'Iogurte natural com aveia, 1 banana e um punhado de castanhas.'],
+        ['Jantar', '300 kcal', 'Batata cozida com carne moída magra refogada e salada.']]]
+    ];
+    const kcalOps = planos.map((p, i) => ({ v: p[0], on: s.kcal === i, pick: () => set({ kcal: i }),
+      bg: s.kcal === i ? VINHO : '#FFFCFA', fg: s.kcal === i ? '#FFF7F4' : '#2E1B20', border: s.kcal === i ? VINHO : '#ECDDD5' }));
+    const refeicoes = planos[s.kcal][1].map((r) => ({ nome: r[0], kcal: r[1], desc: r[2] }));
+    const dietaDef = [['cafe', 'Café da manhã', 'Ex.: 2 ovos, 1 fatia de pão integral, café'], ['almoco', 'Almoço', 'Ex.: 100 g de arroz, 120 g de frango, salada'],
+      ['lanche', 'Lanche', 'Ex.: 1 fruta e 1 iogurte'], ['jantar', 'Jantar', 'Ex.: omelete com legumes']];
+    const dietaCampos = dietaDef.map((d) => {
+      const v = s.days[s.d].dieta[d[0]] || '';
+      return { id: 'dieta-' + d[0], nome: d[1], ph: d[2], valor: v, mostra: v || 'Ainda não preenchido', fg: v ? '#4A2A31' : MUTED,
+        onChange: (e) => { const v2 = e.target.value; updDay(s.d, 'dieta', (o) => Object.assign({}, o, { [d[0]]: v2 })); } };
+    });
+
+    const treinoModos = [['montado', 'Montar meu treino'], ['proprio', 'Tenho meu treino']].map((m) =>
+      Object.assign({ label: m[1], on: s.treinoModo === m[0], pick: () => set({ treinoModo: m[0], treinoSalvoMsg: false }) }, pill2(s.treinoModo === m[0])));
+    const CARDIO = ['Cardio', '30 minutos · esteira, bicicleta ou escada', 'Ritmo moderado: você consegue falar, mas não cantar. Pode ser caminhada inclinada na esteira, bicicleta ou escada.'];
+    const plano = [
+      ['Superiores', [
+        ['Supino reto com halteres', '3 séries de 12', 'Deitada no banco, desça os halteres até a linha do peito e empurre para cima sem travar os cotovelos.'],
+        ['Puxada frontal', '3 séries de 12', 'Puxe a barra até a altura do queixo, levando os cotovelos para baixo e o peito para frente.'],
+        ['Remada baixa', '3 séries de 12', 'Coluna reta, puxe o triângulo até o abdômen e aperte as escápulas no final.'],
+        ['Desenvolvimento com halteres', '3 séries de 12', 'Sentada, empurre os halteres acima da cabeça e desça até a altura das orelhas.'],
+        ['Tríceps na polia', '3 séries de 15', 'Cotovelos colados ao corpo, estenda os braços para baixo e volte devagar.'],
+        ['Rosca direta', '3 séries de 12', 'Suba a barra dobrando os cotovelos, sem balançar o tronco.']]],
+      ['Glúteos', [
+        ['Elevação pélvica', '4 séries de 12', 'Costas apoiadas no banco, suba o quadril contraindo os glúteos e segure 1 segundo no alto.'],
+        ['Agachamento sumô', '3 séries de 12', 'Pés afastados e virados para fora, desça com o tronco reto segurando um halter.'],
+        ['Glúteo na polia (coice)', '3 séries de 15 cada perna', 'Leve a perna para trás e para cima sem arquear a lombar.'],
+        ['Cadeira abdutora', '3 séries de 15', 'Abra as pernas contra a resistência e volte controlando o movimento.'],
+        ['Afundo com halteres', '3 séries de 10 cada perna', 'Dê um passo à frente e desça até os dois joelhos formarem 90 graus.']]],
+      ['Inferiores', [
+        ['Agachamento livre', '4 séries de 12', 'Pés na largura dos ombros, desça como se fosse sentar, joelhos alinhados com os pés.'],
+        ['Leg press', '4 séries de 12', 'Empurre a plataforma sem tirar o quadril do banco e sem travar os joelhos.'],
+        ['Cadeira extensora', '3 séries de 15', 'Estenda as pernas até o alto e desça devagar.'],
+        ['Mesa flexora', '3 séries de 12', 'Deitada, dobre os joelhos trazendo o apoio em direção aos glúteos.'],
+        ['Stiff com halteres', '3 séries de 12', 'Pernas quase estendidas, desça os halteres rente às pernas com a coluna reta.'],
+        ['Panturrilha em pé', '3 séries de 20', 'Suba na ponta dos pés, segure 1 segundo e desça devagar.']]],
+      ['Costas, ombros e abdômen', [
+        ['Remada curvada com halteres', '3 séries de 12', 'Tronco inclinado à frente, puxe os halteres em direção ao quadril.'],
+        ['Puxada com triângulo', '3 séries de 12', 'Puxe o triângulo até o peito mantendo os ombros longe das orelhas.'],
+        ['Elevação lateral', '3 séries de 12', 'Suba os halteres pelas laterais até a altura dos ombros.'],
+        ['Abdominal no solo', '3 séries de 15', 'Tire as escápulas do chão contraindo o abdômen, sem puxar o pescoço.'],
+        ['Prancha', '3 séries de 30 segundos', 'Apoio nos antebraços, corpo alinhado da cabeça aos pés, abdômen firme.']]],
+      ['Glúteos e posterior', [
+        ['Elevação pélvica', '4 séries de 12', 'Costas apoiadas no banco, suba o quadril contraindo os glúteos e segure 1 segundo no alto.'],
+        ['Agachamento búlgaro', '3 séries de 10 cada perna', 'Pé de trás apoiado no banco, desça com o tronco levemente inclinado.'],
+        ['Cadeira flexora', '3 séries de 12', 'Sentada, dobre os joelhos puxando o apoio para baixo.'],
+        ['Stiff com barra', '3 séries de 12', 'Desça a barra rente às pernas com a coluna reta, sentindo a parte de trás da coxa.'],
+        ['Cadeira abdutora', '3 séries de 15', 'Abra as pernas contra a resistência e volte controlando o movimento.']]],
+      null, null
+    ];
+    const dp = plano[s.d];
+    const exList = dp ? dp[1].concat([CARDIO]) : [];
+    const exercicios = exList.map((e, i) => {
+      const key = s.d + '-' + i, done = !!s.exDone[key], aberto = s.exAberto === key;
+      return { nome: e[0], series: e[1], dica: e[2], done, aberto, dot: done ? '#84394A' : 'transparent',
+        card: e === CARDIO ? '#F7E8E4' : '#FFFCFA',
+        videoLabel: (aberto ? 'Fechar' : 'Ver') + ' execução de ' + e[0], checkLabel: 'Marcar ' + e[0] + ' como feito',
+        verVideo: () => set({ exAberto: aberto ? null : key }),
+        toggle: () => { const nd = Object.assign({}, this.state.exDone); nd[key] = !done; set({ exDone: nd }); } };
+    });
+    const exFeitos = exercicios.filter((x) => x.done).length;
+
+    const av = s.av;
+    const primeiroNome = (av.nome || '').trim().split(/\s+/)[0] || 'você';
+    const pctTxt = (x) => Math.round(x * 100) + '%';
+    const diaStats = (i) => {
+      const dd = s.days[i];
+      const cnt = (arr) => [arr.filter((x) => x.done).length, arr.length];
+      const pl = plano[i]; const exN = pl ? pl[1].length + 1 : 0;
+      let exD = 0; for (let j = 0; j < exN; j++) if (s.exDone[i + '-' + j]) exD++;
+      const cats = [['Metas do dia', cnt(dd.tasks)], ['Prioridades', cnt(dd.prios)], ['Autocuidado', cnt(dd.rits)]];
+      if (pl) cats.push(['Treino + cardio', [exD, exN]]);
+      cats.push(['Água', [Math.min(dd.agua, 8) / 8, 1]]);
+      let a = 0, b = 0; cats.forEach((c) => { a += c[1][0]; b += c[1][1]; });
+      return { pct: b ? a / b : 0, cats };
+    };
+    const semana = [0, 1, 2, 3, 4, 5, 6].map(diaStats);
+    const ate = semana.slice(0, hojeIdx + 1);
+    const semanaFrac = ate.reduce((x, y) => x + y.pct, 0) / ate.length;
+    const PLOT = 112;
+    const grafico = semana.map((st, i) => {
+      const futuro = i > hojeIdx, on = s.semSel === i;
+      return { sem: semCurto[i], on, rotulo: on && !futuro ? pctTxt(st.pct) : '',
+        h: futuro ? '0px' : Math.max(4, Math.round(st.pct * PLOT)) + 'px',
+        cor: on ? '#6B2737' : '#C98F99', fgDia: on ? '#2E1B20' : MUTED, peso: on ? '600' : '400',
+        aria: diaNome(i) + (futuro ? ': ainda não chegou' : ': ' + pctTxt(st.pct) + ' das atividades'),
+        pick: () => set({ semSel: i }) };
+    });
+    const selFuturo = s.semSel > hojeIdx;
+    const selCats = semana[s.semSel].cats.map((c) => {
+      const f = c[1][1] ? c[1][0] / c[1][1] : 0;
+      const txt = selFuturo ? '–' : c[0] === 'Água' ? (s.days[s.semSel].agua * 0.25).toFixed(2).replace('.', ',') + ' L de 2 L' : c[1][0] + ' de ' + c[1][1];
+      return { nome: c[0], txt, w: selFuturo ? '0%' : Math.round(f * 100) + '%' };
+    });
+    const metaOk = semanaFrac >= 0.7;
+    const msgDomingo = metaOk
+      ? primeiroNome + ', a sua meta da semana foi alcançada! Você fez ' + pctTxt(semanaFrac) + ' das suas atividades. Parabéns, tenha orgulho de você!'
+      : primeiroNome + ', essa semana você fez ' + pctTxt(semanaFrac) + ' das suas atividades. Não foi a semana que você queria, e tudo bem. Vamos juntas fazer a próxima ser melhor?';
+    const toggleIn = (arr, x) => arr.indexOf(x) >= 0 ? arr.filter((y) => y !== x) : arr.concat([x]);
+    const setAv = (o) => set({ av: Object.assign({}, this.state.av, o) });
+    const chipsDe = (opts, isOn, onPick) => opts.map((x) => { const on = isOn(x); return { label: x, on,
+      bg: on ? VINHO : '#FFFCFA', fg: on ? '#FFF7F4' : '#2E1B20', border: on ? VINHO : '#E2CFC6', pick: () => onPick(x) }; });
+    const apoioTopic = { 'Filhos': 'Filhos', 'Relacionamento': 'Relacionamento', 'Estilo e autoestima': 'Look e estilo' };
+    const apoioDica = {
+      'Filhos': 'Ser mãe é lindo e cansativo ao mesmo tempo. Hoje, que tal 10 minutos só seus depois que eles dormirem? Se quiser, me conta como estão as coisas com eles.',
+      'Relacionamento': 'Relacionamentos pedem cuidado dos dois lados, inclusive com você. Quer conversar sobre o que está sentindo?',
+      'Pais e família': 'Família mexe com a gente, né? Lembre: colocar limites com carinho também é amor. Estou aqui se quiser desabafar.',
+      'Estilo e autoestima': 'Você merece se olhar no espelho com carinho. Que tal escolher hoje uma roupa que te faz se sentir linda?',
+      'Ansiedade': 'Se a ansiedade apertar hoje, pare um minuto: inspire em 4 tempos, segure 4 e solte em 6. Eu te acompanho.',
+      'Sono': 'Hoje tente desligar as telas 30 minutos antes de dormir. Seu corpo e sua mente agradecem.',
+      'Trabalho': 'Dias corridos no trabalho pedem pausas. Reserve 5 minutos entre uma tarefa e outra só para respirar.',
+      'Alimentação emocional': 'Comer por emoção não é falta de força de vontade. Antes de beliscar, pergunte com carinho: é fome ou é cansaço?'
+    };
+    const ap0 = av.apoio[0];
+
+    const subs = {
+      alimentacao: ['ALIMENTAÇÃO', 'Comer bem, sem neura', 'Siga a sua própria dieta ou use as sugestões de alimentação saudável da VERSA, com comida simples do dia a dia.'],
+      treino: ['TREINOS', 'Seu treino na academia', 'Use o treino que você já tem ou deixe a VERSA montar a sua semana. Todo treino termina com 30 minutos de cardio.'],
+      avaliacao: ['AVALIAÇÃO INICIAL', 'Quero te conhecer', 'Leva 2 minutos. Assim a VERSA cuida de você do jeito certo, no seu ritmo.'],
+      autocuidado: ['AUTOCUIDADO', 'Um tempo para você', 'Pequenos gestos diários que fazem toda a diferença no seu bem-estar.']
+    };
+    const sd = subs[s.sub] || ['', '', ''];
+
+    const navDef = [
+      ['inicio', 'Início', 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z'],
+      ['rotina', 'Minha rotina', 'M8 3v3M16 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z'],
+      ['chat', 'Conversar', 'M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4A8 8 0 1 1 20 12z'],
+      ['perfil', 'Meu perfil', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4.5-6 8-6s7 2 8 6']
+    ];
+    const nav = navDef.map((n) => {
+      const on = s.tab === n[0] && !s.sub;
+      return { label: n[1], icon: n[2], current: on ? 'page' : 'false', fg: on ? VINHO : MUTED, pill: on ? ROSE : 'transparent',
+        go: () => set({ tab: n[0], sub: null }) };
+    });
+
+    return {
+      setScroll: (el) => { this.scrollEl = el; },
+      isInicio: view === 'inicio', isRotina: view === 'rotina', isChat: view === 'chat', isPerfil: view === 'perfil',
+      isSub: !!s.sub, isAlimentacao: s.sub === 'alimentacao', isTreino: s.sub === 'treino', isAutocuidado: s.sub === 'autocuidado',
+      saudacao, moods, hasMood: s.mood !== null, moodMsg: s.mood !== null ? moodsDef[s.mood][3] : '',
+      goChat: () => set({ tab: 'chat', sub: null }), temasAmiga,
+      areas, areasRotina, diasSemana, agHome, agRot, taskL, prioL, ritL, ciTarefas, ciAgendaOps, ciMensagem,
+      diaTitulo: diaNome(s.d) + (s.d === hojeIdx ? ' · hoje' : ''), temGratidao: !!s.gratidao.trim(),
+      notClosed: !s.closed, closed: s.closed, gratidao: s.gratidao,
+      onGratidao: (e) => set({ gratidao: e.target.value }),
+      fecharDia: () => set({ closed: true }), reabrirDia: () => set({ closed: false }),
+      topics, msgs, typing: s.typing, sugestoes, showSugest: !s.typing,
+      draft: s.draft, placeholder: 'Fale com a VERSA sobre ' + s.topic.toLowerCase() + '...',
+      onDraft: (e) => set({ draft: e.target.value }),
+      onKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.enviarTexto(s.draft); } },
+      enviar: () => this.enviarTexto(s.draft),
+      primeiroNome, inicial: primeiroNome.charAt(0).toUpperCase(), nomeCompleto: av.nome || 'Seu nome',
+      perfilSub: s.avFeita ? 'Avaliação feita · com a VERSA há 12 dias' : 'Com a VERSA há 12 dias',
+      semanaPct: pctTxt(semanaFrac), metaBottom: Math.round(0.7 * PLOT) + 'px', grafico, selCats,
+      selTitulo: diaNome(s.semSel) + (selFuturo ? ': ainda não chegou' : ': ' + pctTxt(semana[s.semSel].pct) + ' das atividades'),
+      msgDomingo, msgDomingoNota: hojeIdx === 6 ? 'Enviada hoje pela VERSA.' : 'Prévia: a VERSA te manda essa mensagem no domingo.',
+      isDomingo: hojeIdx === 6, verSemana: () => set({ tab: 'perfil', sub: null }),
+      abrirAvaliacao: () => set({ tab: 'perfil', sub: 'avaliacao' }), avBtn: s.avFeita ? 'Refazer' : 'Fazer agora',
+      avaliacao: [{ k: 'Nome', v: av.nome || '–' }, { k: 'Idade', v: av.idade ? av.idade + ' anos' : '–' }, { k: 'Profissão', v: av.profissao || '–' }, { k: 'Nível', v: av.nivel }, { k: 'Onde treina', v: av.local }],
+      objetivosEscolhidos: av.objetivos.length ? av.objetivos : ['Escolha na avaliação'],
+      temApoio: av.apoio.length > 0, apoioEscolhido: av.apoio,
+      isAvaliacao: s.sub === 'avaliacao', avNome: av.nome, avIdade: av.idade, avConte: av.conte,
+      onAvNome: (e) => setAv({ nome: e.target.value }), onAvIdade: (e) => setAv({ idade: e.target.value.replace(/\D/g, '').slice(0, 3) }),
+      onAvConte: (e) => setAv({ conte: e.target.value }),
+      avProf: av.profissao, onAvProf: (e) => setAv({ profissao: e.target.value }),
+      temProfissao: !!(av.profissao || '').trim(), semProfissao: !(av.profissao || '').trim(),
+      profKicker: 'PARA A SUA ROTINA DE ' + (av.profissao || '').trim().toUpperCase(),
+      profDica: (() => { const pr = (av.profissao || '').toLowerCase();
+        const D = [
+          [/enferm|médic|medic|técnica|tecnica|saúde|saude|plant|fisio|dentista/, 'Em dias de plantão ou de muita correria, leve marmita e lanches práticos, beba água entre um atendimento e outro e não pule o descanso. Nesses dias, um treino mais curto já vale muito.'],
+          [/profess|educa|pedagog/, 'Entre uma aula e outra, beba água e alongue pescoço e ombros. Preparar as aulas no domingo deixa a semana mais leve e abre espaço para o seu treino.'],
+          [/advog|escrit|admin|analista|contad|home office|program|design|secret|bancár|bancar/, 'Muito tempo sentada? A cada hora, levante por 2 minutos, beba água e alongue as costas. Deixe o treino marcado na agenda como uma reunião com você.'],
+          [/vend|comerc|loja|atend|cabele|manicure|esteticista|estética|estetica/, 'Você passa o dia de pé e atendendo gente. Hidrate-se bastante, use calçado confortável e, à noite, coloque as pernas para cima por 10 minutos.'],
+          [/empreend|autônom|autonom|empresár|empresar|dona/, 'Separe blocos de horário: um para o negócio e um para você. A sua agenda também precisa ter você nela.'],
+          [/do lar|dona de casa|mãe|mae/, 'Cuidar da casa e da família também é trabalho, e dos grandes. Divida as tarefas da semana e reserve um horário só seu, sem culpa.']
+        ];
+        for (const x of D) if (x[0].test(pr)) return x[1];
+        return 'Me conta no chat como é o seu dia de trabalho e eu adapto seus horários de treino, suas refeições e suas pausas à sua rotina.'; })(),
+
+      avObjetivos: chipsDe(['Emagrecer', 'Ganhar massa magra', 'Ter mais disposição', 'Organizar minha rotina', 'Cuidar da mente'], (x) => av.objetivos.indexOf(x) >= 0, (x) => setAv({ objetivos: toggleIn(this.state.av.objetivos, x) })),
+      avLocais: chipsDe(['Academia', 'Em casa'], (x) => av.local === x, (x) => setAv({ local: x })),
+      avNiveis: chipsDe(['Iniciante', 'Intermediária', 'Avançada'], (x) => av.nivel === x, (x) => setAv({ nivel: x })),
+      avApoio: chipsDe(['Filhos', 'Relacionamento', 'Pais e família', 'Estilo e autoestima', 'Ansiedade', 'Sono', 'Trabalho', 'Alimentação emocional'], (x) => av.apoio.indexOf(x) >= 0, (x) => setAv({ apoio: toggleIn(this.state.av.apoio, x) })),
+      salvarAvaliacao: () => set({ avFeita: true, sub: null, tab: 'perfil' }),
+      pensandoKicker: ap0 ? 'PENSANDO EM VOCÊ' : 'VAMOS NOS CONHECER?',
+      pensandoTexto: ap0 ? apoioDica[ap0] : 'Faça sua avaliação inicial em 2 minutos. Assim eu entendo seus objetivos e onde você mais precisa de apoio.',
+      pensandoBtn: ap0 ? 'Conversar sobre isso' : 'Fazer minha avaliação',
+      pensandoAcao: ap0 ? () => set({ tab: 'chat', sub: null, topic: apoioTopic[ap0] || 'Bem-estar' }) : () => set({ tab: 'perfil', sub: 'avaliacao' }),
+      menuPerfil: ['Dados pessoais', 'Lembretes e notificações', 'Preferências alimentares', 'Privacidade'],
+      voltar: () => set({ sub: null }), subKicker: sd[0], subTitle: sd[1], subIntro: sd[2],
+      copos, aguaTxt: (s.days[s.d].agua * 250 / 1000).toFixed(2).replace('.', ',') + ' L de 2 L',
+      alimModos, alimSugestao: s.alimModo === 'sugestao', alimPropria: s.alimModo === 'propria', kcalOps, refeicoes,
+      dietaCampos, dietaEditando: !s.days[s.d].dietaSalva, dietaSalva: s.days[s.d].dietaSalva,
+      salvarDieta: () => updDay(s.d, 'dietaSalva', () => true), editarDieta: () => updDay(s.d, 'dietaSalva', () => false),
+      treinoModos, diaLongo: semLongo[s.d], treinoMontado: s.treinoModo === 'montado', treinoProprio: s.treinoModo === 'proprio',
+      treinoKicker: (s.d === hojeIdx ? 'HOJE · ' : '') + semLongo[s.d].toUpperCase(),
+      treinoTitulo: dp ? 'Treino de ' + dp[0].toLowerCase() : 'Dia de descanso',
+      treinoTags: dp ? ['Academia', 'Musculação ~50 min', '+ 30 min de cardio'] : ['Descanso ativo'],
+      diaDescanso: !dp, diaTreino: !!dp, exercicios, exResumo: exFeitos + ' de ' + exList.length + ' feitos',
+      meuTreinoLabel: 'Treino de ' + semLongo[s.d], meuTreinoTexto: s.meuTreino[s.d],
+      onMeuTreino: (e) => { const nt = this.state.meuTreino.slice(); nt[this.state.d] = e.target.value; set({ meuTreino: nt, treinoSalvoMsg: false }); },
+      salvarTreino: () => set({ treinoSalvoMsg: true }), salvarTreinoBtn: 'Salvar treino de ' + semLongo[s.d],
+      treinoSalvoMsg: s.treinoSalvoMsg,
+      nav
+    };
+  }
+}
+</script>
+</body>
+</html>
