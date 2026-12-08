@@ -125,6 +125,47 @@ class Component extends DCLogic {
       this.setState({ typing: false, msgs: this.state.msgs.concat([{ from: 'v', text: this.resposta(texto, topic) }]) });
     }, 1100);
   }
+  homeVals(s, set, x) {
+    const c = this.cicloVals(s, set), a = this.agendaVals(s, set);
+    const pad = (n) => String(n).padStart(2, '0');
+    const now = new Date();
+    const hhmm = pad(now.getHours()) + ':' + pad(now.getMinutes());
+    const hojeKey = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+    const wd = (now.getDay() + 6) % 7;
+    const datas = s.agDatas || {};
+    const itens = (Object.prototype.hasOwnProperty.call(datas, hojeKey) ? datas[hojeKey] : ((s.days[wd] || {}).agenda || []))
+      .filter((i) => (i.text || '').trim()).slice().sort((p, q) => (p.hora || '99').localeCompare(q.hora || '99'));
+    const prox = itens.filter((i) => (i.hora || '') >= hhmm)[0];
+    const I = {
+      agenda: 'M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z',
+      metas: 'M5 12l4 4 10-10',
+      alim: 'M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l7-7',
+      treino: 'M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12',
+      ciclo: 'M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z',
+      auto: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z',
+      lua: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',
+      eu: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1-4 4-6 8-6s7 2 8 6'
+    };
+    const irRotina = () => set({ tab: 'rotina', sub: null, agSel: null, agMes: 0, d: wd });
+    const pct = x.tTot ? Math.round(100 * x.tFeitas / x.tTot) : 0;
+    const resumoDia = [
+      { rotulo: 'Próximo compromisso', texto: prox ? prox.hora + ' · ' + prox.text : (itens.length ? 'Agenda de hoje concluída' : 'Nada marcado. Toque para planejar'), icon: I.agenda, open: irRotina, temBarra: false, pct: '0%' },
+      { rotulo: 'Metas do dia', texto: x.tFeitas + ' de ' + x.tTot + ' feitas', icon: I.metas, open: irRotina, temBarra: true, pct: pct + '%' },
+      { rotulo: 'Treino de hoje', texto: x.treinoHoje ? 'Treino de ' + x.treinoHoje[0].toLowerCase() + ' + cardio' : 'Descanso ativo', icon: I.treino, open: () => set({ sub: 'treino', d: wd }), temBarra: false, pct: '0%' },
+      { rotulo: 'Meu ciclo', texto: c.cicloTem ? c.cicloDiaTxt + ' · ' + c.cicloFaseNome : 'Registrar minha menstruação', icon: I.ciclo, open: c.abrirCiclo, temBarra: false, pct: '0%' }
+    ];
+    if (!s.avFeita) resumoDia.push({ rotulo: 'Vamos nos conhecer?', texto: 'Fazer minha avaliação (2 min)', icon: I.eu, open: () => set({ tab: 'perfil', sub: 'avaliacao' }), temBarra: false, pct: '0%' });
+    const atalhos = [
+      ['Agenda', I.agenda, irRotina], ['Alimentação', I.alim, () => set({ sub: 'alimentacao', d: wd })], ['Treino', I.treino, () => set({ sub: 'treino', d: wd })],
+      ['Meu ciclo', I.ciclo, c.abrirCiclo], ['Autocuidado', I.auto, () => set({ sub: 'autocuidado', d: wd })], ['Encerrar o dia', I.lua, () => set({ sub: 'encerrar' })]
+    ].map((v) => ({ title: v[0], icon: v[1], open: v[2] }));
+    const SEM = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
+    const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+    return Object.assign({}, c, a, {
+      resumoDia, atalhos, dataHoje: SEM[wd] + ', ' + now.getDate() + ' de ' + MES[now.getMonth()],
+      isEncerrar: s.sub === 'encerrar'
+    });
+  }
   agendaVals(s, set) {
     const VINHO = '#6B2737', MUTED = '#75585D';
     const pad = (n) => String(n).padStart(2, '0');
@@ -597,6 +638,7 @@ class Component extends DCLogic {
       treino: ['TREINOS', 'Seu treino na academia', 'Use o treino que você já tem ou deixe a VERSA montar a sua semana. Todo treino termina com 30 minutos de cardio.'],
       avaliacao: ['AVALIAÇÃO INICIAL', 'Quero te conhecer', 'Leva 2 minutos. Assim a VERSA cuida de você do jeito certo, no seu ritmo.'],
       ciclo: ['CICLO MENSTRUAL', 'Seu ciclo, seu ritmo', 'Acompanhe a menstruação, o período fértil e a ovulação, com dicas para cada fase.'],
+      encerrar: ['ENCERRAMENTO DO DIA', 'Como foi o seu dia?', 'Sem cobrança, tá? É só um momento para olhar o seu dia com carinho.'],
       autocuidado: ['AUTOCUIDADO', 'Um tempo para você', 'Pequenos gestos diários que fazem toda a diferença no seu bem-estar.']
     };
     const sd = subs[s.sub] || ['', '', ''];
@@ -682,8 +724,7 @@ class Component extends DCLogic {
       salvarTreino: () => set({ treinoSalvoMsg: true }), salvarTreinoBtn: 'Salvar treino de ' + semLongo[s.d],
       treinoSalvoMsg: s.treinoSalvoMsg,
       nav,
-      ...this.cicloVals(s, set),
-      ...this.agendaVals(s, set)
+      ...this.homeVals(s, set, { tFeitas, tTot, treinoHoje: plano[hojeIdx], hojeIdx })
     };
   }
 }
