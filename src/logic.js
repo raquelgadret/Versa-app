@@ -162,6 +162,7 @@ class Component extends DCLogic {
     const SEM = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
     const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
     return Object.assign({}, c, a, {
+      agCalHome: a.agCal.map((cc) => cc.vazio ? cc : Object.assign({}, cc, { pick: () => { cc.pick(); set({ tab: 'rotina', sub: null }); } })),
       resumoDia, atalhos, dataHoje: SEM[wd] + ', ' + now.getDate() + ' de ' + MES[now.getMonth()],
       isEncerrar: s.sub === 'encerrar'
     });
@@ -646,7 +647,7 @@ class Component extends DCLogic {
     const navDef = [
       ['inicio', 'Início', 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z'],
       ['rotina', 'Minha rotina', 'M8 3v3M16 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z'],
-      ['chat', 'Conversar', 'M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4A8 8 0 1 1 20 12z'],
+      ['chat', 'Me conta', 'M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4A8 8 0 1 1 20 12z'],
       ['perfil', 'Meu perfil', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4.5-6 8-6s7 2 8 6']
     ];
     const nav = navDef.map((n) => {
@@ -667,7 +668,7 @@ class Component extends DCLogic {
       onGratidao: (e) => set({ gratidao: e.target.value }),
       fecharDia: () => set({ closed: true }), reabrirDia: () => set({ closed: false }),
       topics, msgs, typing: s.typing, sugestoes, showSugest: !s.typing,
-      draft: s.draft, placeholder: 'Fale com a VERSA sobre ' + s.topic.toLowerCase() + '...',
+      draft: s.draft, placeholder: s.topic === 'Geral' ? 'Me conta o que está pensando...' : 'Me conta sobre ' + s.topic.toLowerCase() + '...',
       onDraft: (e) => set({ draft: e.target.value }),
       onKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.enviarTexto(s.draft); } },
       enviar: () => this.enviarTexto(s.draft),

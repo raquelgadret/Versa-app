@@ -1,5 +1,5 @@
 /* VERSA · funciona sem internet depois do primeiro acesso */
-const VERSAO = 'versa-v5';
+const VERSAO = 'versa-v6';
 const ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon.png'];
 
 self.addEventListener('install', (e) => {
