@@ -34,6 +34,7 @@ class Component extends DCLogic {
     const exDone = {};
     for (let i = 0; i < hojeIdx && i < 5; i++) for (let j = 0; j < 7; j++) if (i % 2 === 0 || j < 4) exDone[i + '-' + j] = true;
     this.state = {
+      ciclo: { inicio: null, duracao: 28, menstr: 5, hist: [] }, cicloSetup: { data: '', duracao: 28, menstr: 5 }, cicloEditando: false, cicloMes: 0,
       tab: 'inicio', sub: null, mood: null, closed: false, gratidao: '', ciAgenda: null,
       d: hojeIdx, days: days, edit: {}, semSel: hojeIdx,
       av: { nome: 'Raquel', idade: '', profissao: '', objetivos: ['Emagrecer'], local: 'Academia', nivel: 'Iniciante', apoio: [], conte: '' }, avFeita: false,
@@ -59,6 +60,9 @@ class Component extends DCLogic {
     const nota = '\n\n(Por enquanto eu respondo com sugestões prontas. Em breve vou conversar de verdade com você.)';
     const fimAlim = ' Lembrando: é uma sugestão de alimentação saudável, não uma dieta.';
     const R = [
+      [/(colica)/, null, 'Cólica é chata demais, sinto muito. Bolsa de água morna na barriga, chá quente (camomila ou gengibre), alongamento leve e descanso ajudam. Se a dor for muito forte ou não passar com o que você costuma usar, procure sua ginecologista.'],
+      [/(tpm|irritada|inchada|inchaco|vontade de doce)/, null, 'Na TPM tudo fica mais intenso, e está tudo bem. Diminua o sal e o café, beba bastante água, prefira chocolate amargo, banana e castanhas, e durma bem. Seja gentil com você. Na área Meu ciclo eu te mostro em que fase você está.'],
+      [/(menstrua|ciclo|ovula|periodo fertil|fertil|atrasad)/, null, 'Você pode acompanhar sua menstruação, o período fértil e a ovulação na área Meu ciclo, lá no Início. Eu adapto as dicas de treino, alimentação e autocuidado para cada fase. Lembrando: as datas são estimativas e não servem para evitar gravidez.'],
       // LOOK: trabalho primeiro, depois encontro, depois geral
       [/(roupa|look|vestir|usar|produc|maquia|cabelo)/, /(reuniao|trabalho|entrevista|escritorio|emprego|apresentac|cliente|chefe|profission|empresa)/,
         'Para uma reunião de trabalho e causar boa impressão: uma calça de alfaiataria ou saia midi em tom neutro (preto, bege, marinho ou vinho), camisa ou blusa de tecido leve e, se quiser mais autoridade, um blazer por cima. Sapato fechado e confortável (scarpin baixo, mocassim ou sapatilha), poucos acessórios e maquiagem leve. Cabelo arrumado e simples. O segredo é você se sentir confiante: escolha a peça em que você se acha mais elegante e monte o resto em volta dela.'],
@@ -121,6 +125,137 @@ class Component extends DCLogic {
       this.setState({ typing: false, msgs: this.state.msgs.concat([{ from: 'v', text: this.resposta(texto, topic) }]) });
     }, 1100);
   }
+  cicloVals(s, set) {
+    const c = s.ciclo || {};
+    const VINHO = '#6B2737';
+    const pad = (n) => String(n).padStart(2, '0');
+    const toKey = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    const fromKey = (k) => { const p = String(k).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2], 12); };
+    const hoje = new Date(); hoje.setHours(12, 0, 0, 0);
+    const dd = (d) => pad(d.getDate()) + '/' + pad(d.getMonth() + 1);
+    const addD = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+    const diff = (a, b) => Math.round((a - b) / 864e5);
+    const L = c.duracao || 28, P = c.menstr || 5, ov = L - 14;
+    const tem = !!c.inicio;
+    const FASES = {
+      menstrual: { nome: 'Menstruação', resumo: 'Seu corpo está pedindo mais calma. Vá no seu ritmo.',
+        treino: 'Treino leve: caminhada, alongamento, yoga ou musculação com menos carga. Com cólica forte, descanse sem culpa.',
+        alim: 'Feijão, carne magra e folhas escuras repõem o ferro. Chá quente, bastante água e menos sal ajudam na cólica e no inchaço.',
+        cuidado: 'Bolsa de água morna na barriga, banho quente e uma horinha a mais de sono.',
+        emocional: 'Está tudo bem ir mais devagar. Descansar também é evoluir.' },
+      folicular: { nome: 'Fase folicular', resumo: 'A energia está voltando! Ótima fase para se desafiar.',
+        treino: 'Boa fase para treinos mais intensos e para aumentar a carga aos poucos.',
+        alim: 'Proteína em todas as refeições, frutas, verduras e grãos integrais para acompanhar a disposição.',
+        cuidado: 'A pele costuma ficar mais bonita. Aproveite para cuidar do cabelo e testar algo novo.',
+        emocional: 'Fase boa para começar projetos e organizar a semana.' },
+      ovulatoria: { nome: 'Período fértil', resumo: 'Você no auge da energia, da disposição e da autoestima.',
+        treino: 'Pico de força: aproveite para treinos fortes, mas capriche no aquecimento.',
+        alim: 'Fibras, frutas e muita água. Castanhas e peixes ajudam no equilíbrio.',
+        cuidado: 'Que tal usar aquele look que você ama? A autoestima costuma estar lá em cima.',
+        emocional: 'Fase mais sociável: ótima para encontros, conversas importantes e reuniões.' },
+      lutea: { nome: 'Fase lútea', resumo: 'Hora de desacelerar aos poucos e se acolher.',
+        treino: 'Mantenha o treino com carga moderada e pausas maiores. Perto da menstruação, prefira o leve.',
+        alim: 'Vontade de doce? Chocolate amargo, banana com aveia e castanhas ajudam. Menos sal reduz o inchaço.',
+        cuidado: 'Durma bem, beba água e diminua o café se estiver mais ansiosa.',
+        emocional: 'A TPM pode deixar tudo mais intenso. Seja gentil com você e converse comigo se precisar.' }
+    };
+    const faseDoDia = (day) => day <= P ? 'menstrual' : day < ov - 4 ? 'folicular' : day <= ov + 1 ? 'ovulatoria' : 'lutea';
+    let st = null, dayRaw = 0, atraso = 0, day = 0, cs = null;
+    if (tem) {
+      st = fromKey(c.inicio);
+      dayRaw = diff(hoje, st) + 1;
+      if (dayRaw > L) { atraso = dayRaw - L; }
+      day = atraso ? L : dayRaw;
+      cs = st;
+    }
+    const fase = tem ? (atraso ? 'lutea' : faseDoDia(day)) : null;
+    const F = fase ? FASES[fase] : null;
+    const proxMenstr = tem ? addD(st, L) : null;
+    let fIni = tem ? addD(cs, ov - 6) : null, fFim = tem ? addD(cs, ov) : null, ovD = tem ? addD(cs, ov - 1) : null;
+    if (tem && diff(hoje, fFim) > 0) { fIni = addD(fIni, L); fFim = addD(fFim, L); ovD = addD(ovD, L); }
+    const emDias = (d) => { const n = diff(d, hoje); return n === 0 ? 'hoje' : n === 1 ? 'amanhã' : 'em ' + n + ' dias'; };
+
+    // calendário do mês
+    const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+    const base = new Date(hoje.getFullYear(), hoje.getMonth() + (s.cicloMes || 0), 1, 12);
+    const nDias = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate();
+    const vazio = (base.getDay() + 6) % 7;
+    const hist = (c.hist || []).map(fromKey).sort((a, b) => a - b);
+    const tipoDia = (d) => {
+      if (!tem) return null;
+      const n = diff(d, st);
+      if (n < 0) {
+        let ult = null; for (const h of hist) if (diff(d, h) >= 0) ult = h;
+        return ult && diff(d, ult) < P ? 'menstr' : null;
+      }
+      if (atraso && n >= L) return null;
+      const dc = (n % L) + 1;
+      if (dc <= P) return n < L && diff(d, hoje) <= 0 ? 'menstr' : 'prev';
+      if (dc === ov) return 'ovul';
+      if (dc >= ov - 5 && dc <= ov + 1) return 'fertil';
+      return null;
+    };
+    const cel = [];
+    for (let i = 0; i < vazio; i++) cel.push({ n: '', bg: 'transparent', fg: 'transparent', border: 'transparent', peso: '400', aria: '' });
+    for (let i = 1; i <= nDias; i++) {
+      const d = new Date(base.getFullYear(), base.getMonth(), i, 12);
+      const t = tipoDia(d), ehHoje = diff(d, hoje) === 0;
+      const st2 = { menstr: [VINHO, '#FFF7F4', 'menstruação'], prev: ['#C98F99', '#FFF7F4', 'menstruação prevista'], ovul: ['#E8B4BC', '#4A1F2A', 'ovulação prevista'], fertil: ['#F7E1DC', '#4A1F2A', 'período fértil'] }[t] || ['transparent', '#2E1B20', ''];
+      cel.push({ n: String(i), bg: st2[0], fg: st2[1], border: ehHoje ? '#2E1B20' : 'transparent', peso: ehHoje ? '700' : '500',
+        aria: i + ' de ' + MESES[base.getMonth()].toLowerCase() + (st2[2] ? ', ' + st2[2] : '') + (ehHoje ? ', hoje' : '') });
+    }
+
+    const setup = s.cicloSetup || { data: '', duracao: 28, menstr: 5 };
+    const setSetup = (o) => set({ cicloSetup: Object.assign({}, this.state.cicloSetup || setup, o) });
+    const mostraForm = !tem || !!s.cicloEditando;
+    return {
+      isCiclo: s.sub === 'ciclo', cicloTem: tem, cicloSemDados: !tem, cicloForm: mostraForm, cicloPainel: tem && !s.cicloEditando,
+      cicloDiaTxt: atraso ? 'Menstruação atrasada há ' + atraso + (atraso === 1 ? ' dia' : ' dias') : 'Dia ' + day + ' do ciclo',
+      cicloFaseNome: F ? (atraso ? 'Esperando a menstruação' : F.nome) : '', cicloResumo: F ? (atraso ? 'Atrasos acontecem por estresse, sono ou mudanças na rotina. Se passar de uma semana, vale um teste de gravidez ou conversar com sua ginecologista.' : F.resumo) : '',
+      cicloProxTxt: tem ? (atraso ? 'Era esperada em ' + dd(proxMenstr) : 'Próxima menstruação: ' + dd(proxMenstr) + ' (' + emDias(proxMenstr) + ')') : '',
+      cicloFertilTxt: tem ? 'Período fértil: ' + dd(fIni) + ' a ' + dd(fFim) : '',
+      cicloOvTxt: tem ? 'Ovulação prevista: ' + dd(ovD) + ' (' + emDias(ovD) + ')' : '',
+      cicloConfigTxt: tem ? 'Ciclo de ' + L + ' dias · menstruação de ' + P + ' dias' : '',
+      cicloDicas: F ? [['Treino', F.treino], ['Alimentação', F.alim], ['Autocuidado', F.cuidado], ['Emoções', F.emocional]].map((x) => ({ titulo: x[0], texto: x[1] })) : [],
+      cicloHomeKicker: tem ? ('SEU CICLO · ' + (atraso ? 'ATRASO DE ' + atraso + (atraso === 1 ? ' DIA' : ' DIAS') : 'DIA ' + day)) : 'SEU CICLO',
+      cicloHomeTitulo: F ? (atraso ? 'Esperando a menstruação' : F.nome) : 'Acompanhe seu ciclo',
+      cicloHomeTexto: F ? (atraso ? 'Sua menstruação está atrasada. Se ela já veio, registre no app.' : F.resumo) : 'Registre sua menstruação e eu adapto treino, alimentação e autocuidado a cada fase.',
+      cicloHomeBtn: tem ? 'Ver meu ciclo' : 'Começar agora',
+      cicloTreinoTxt: F && !atraso ? F.nome + ': ' + F.treino : '',
+      cicloTreinoMostra: !!(F && !atraso),
+      abrirCiclo: () => set({ tab: 'inicio', sub: 'ciclo' }),
+      cicloMesTitulo: MESES[base.getMonth()] + ' ' + base.getFullYear(),
+      cicloCelulas: cel,
+      cicloMesAnt: () => set({ cicloMes: (this.state.cicloMes || 0) - 1 }),
+      cicloMesProx: () => set({ cicloMes: (this.state.cicloMes || 0) + 1 }),
+      cicloComecou: () => {
+        const cur = this.state.ciclo || {}; const hk = toKey(hoje);
+        if (cur.inicio === hk) return;
+        const h = (cur.hist || []).concat(cur.inicio ? [cur.inicio] : []).slice(-12);
+        const starts = h.concat([hk]).map(fromKey).sort((a, b) => a - b);
+        const diffs = []; for (let i = 1; i < starts.length; i++) { const x = diff(starts[i], starts[i - 1]); if (x >= 20 && x <= 45) diffs.push(x); }
+        const novaDur = diffs.length ? Math.round(diffs.slice(-6).reduce((a, b) => a + b, 0) / diffs.slice(-6).length) : (cur.duracao || 28);
+        set({ ciclo: Object.assign({}, cur, { inicio: hk, hist: h, duracao: novaDur }), cicloMes: 0 });
+      },
+      cicloComecouTxt: tem && c.inicio === toKey(hoje) ? 'Registrado: sua menstruação começou hoje' : 'Minha menstruação começou hoje',
+      cicloEditar: () => set({ cicloEditando: true, cicloSetup: { data: c.inicio || '', duracao: L, menstr: P } }),
+      cicloCancelar: () => set({ cicloEditando: false }),
+      cicloPodeCancelar: tem,
+      cicloHojeKey: toKey(hoje),
+      cicloSetupData: setup.data, onCicloData: (e) => setSetup({ data: e.target.value }),
+      cicloSetupDur: String(setup.duracao), cicloSetupMen: String(setup.menstr),
+      cicloDurMenos: () => setSetup({ duracao: Math.max(20, (this.state.cicloSetup || setup).duracao - 1) }),
+      cicloDurMais: () => setSetup({ duracao: Math.min(45, (this.state.cicloSetup || setup).duracao + 1) }),
+      cicloMenMenos: () => setSetup({ menstr: Math.max(2, (this.state.cicloSetup || setup).menstr - 1) }),
+      cicloMenMais: () => setSetup({ menstr: Math.min(10, (this.state.cicloSetup || setup).menstr + 1) }),
+      cicloSalvarOk: !!setup.data, cicloSalvarBg: setup.data ? VINHO : '#C9B3B7',
+      cicloSalvar: () => {
+        const su = this.state.cicloSetup || setup; if (!su.data) return;
+        const cur = this.state.ciclo || {};
+        set({ ciclo: { inicio: su.data, duracao: su.duracao, menstr: su.menstr, hist: (cur.hist || []).filter((h) => h < su.data) }, cicloEditando: false, cicloMes: 0 });
+      }
+    };
+  }
   renderVals() {
     const s = this.state;
     const set = (o) => this.setState(o);
@@ -147,15 +282,17 @@ class Component extends DCLogic {
       alim: 'M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l7-7',
       treino: 'M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12',
       org: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
-      auto: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z'
+      auto: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z',
+      ciclo: 'M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z'
     };
     const areas = [
       { title: 'Alimentação', sub: 'Sua dieta ou sugestões', icon: icons.alim, open: openSub('alimentacao') },
       { title: 'Treino', sub: 'Academia + cardio', icon: icons.treino, open: openSub('treino') },
       { title: 'Organização', sub: '3 prioridades', icon: icons.org, open: () => set({ tab: 'rotina', sub: null }) },
-      { title: 'Autocuidado', sub: 'Rituais de hoje', icon: icons.auto, open: openSub('autocuidado') }
+      { title: 'Autocuidado', sub: 'Rituais de hoje', icon: icons.auto, open: openSub('autocuidado') },
+      { title: 'Meu ciclo', sub: 'Menstruação e fases', icon: icons.ciclo, open: openSub('ciclo') }
     ];
-    const areasRotina = [areas[0], areas[1], areas[3]];
+    const areasRotina = [areas[0], areas[1], areas[3], areas[4]];
     const temasAmiga = [
       ['Relacionamento', 'Conversas, conflitos e conexão', 'M7 8h10M7 12h6M4 5h16v11H9l-5 4z', 'Relacionamento'],
       ['Look e estilo', 'Do dia a dia ao primeiro encontro', 'M12 7a2 2 0 1 1 2 2c-1 .5-2 1-2 2v1M3 19l9-6 9 6z', 'Look e estilo'],
@@ -370,6 +507,7 @@ class Component extends DCLogic {
       alimentacao: ['ALIMENTAÇÃO', 'Comer bem, sem neura', 'Siga a sua própria dieta ou use as sugestões de alimentação saudável da VERSA, com comida simples do dia a dia.'],
       treino: ['TREINOS', 'Seu treino na academia', 'Use o treino que você já tem ou deixe a VERSA montar a sua semana. Todo treino termina com 30 minutos de cardio.'],
       avaliacao: ['AVALIAÇÃO INICIAL', 'Quero te conhecer', 'Leva 2 minutos. Assim a VERSA cuida de você do jeito certo, no seu ritmo.'],
+      ciclo: ['CICLO MENSTRUAL', 'Seu ciclo, seu ritmo', 'Acompanhe a menstruação, o período fértil e a ovulação, com dicas para cada fase.'],
       autocuidado: ['AUTOCUIDADO', 'Um tempo para você', 'Pequenos gestos diários que fazem toda a diferença no seu bem-estar.']
     };
     const sd = subs[s.sub] || ['', '', ''];
@@ -454,7 +592,8 @@ class Component extends DCLogic {
       onMeuTreino: (e) => { const nt = this.state.meuTreino.slice(); nt[this.state.d] = e.target.value; set({ meuTreino: nt, treinoSalvoMsg: false }); },
       salvarTreino: () => set({ treinoSalvoMsg: true }), salvarTreinoBtn: 'Salvar treino de ' + semLongo[s.d],
       treinoSalvoMsg: s.treinoSalvoMsg,
-      nav
+      nav,
+      ...this.cicloVals(s, set)
     };
   }
 }
