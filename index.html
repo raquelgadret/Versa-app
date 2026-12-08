@@ -31,7 +31,7 @@ textarea:focus,input:focus{outline:2px solid #84394A;outline-offset:1px}
 html,body{height:100%;overscroll-behavior:none}
 body{background:#FAF5F1;-webkit-text-size-adjust:100%}
 @media (min-width:560px){body{background:#EFE3DA}}
-.vw-overlay{position:fixed;inset:0;z-index:50;background:#FAF5F1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 28px calc(32px + env(safe-area-inset-bottom));box-sizing:border-box;font-family:Inter,system-ui,sans-serif;color:#2E1B20;text-align:center}
+.vw-overlay{position:fixed;inset:0;z-index:50;background:#FAF5F1;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow-y:auto;padding:32px 28px calc(32px + env(safe-area-inset-bottom));box-sizing:border-box;font-family:Inter,system-ui,sans-serif;color:#2E1B20;text-align:center}
 .vw-overlay[hidden]{display:none}
 .vw-logo{font-family:'Cormorant Garamond',Georgia,serif;font-size:44px;letter-spacing:16px;color:#6B2737;font-weight:500;margin-right:-16px}
 .vw-slogan{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:20px;color:#75585D;margin-top:4px}
@@ -42,6 +42,20 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
 .vw-btn{width:100%;margin-top:14px;border:0;background:#6B2737;color:#FFF7F4;border-radius:26px;min-height:52px;font-size:16px;font-weight:500}
 .vw-btn[disabled]{opacity:.45}
 .vw-note{font-size:12.5px;color:#75585D;margin-top:18px;line-height:1.5;max-width:360px}
+.vw-top{text-align:center}
+.vw-dots{display:flex;gap:6px;margin-top:22px}
+.vw-dots span{width:8px;height:8px;border-radius:50%;background:#E2CFC6}
+.vw-dots span.on{background:#6B2737;width:22px;border-radius:4px}
+.vw-card{margin-top:18px}
+.vw-card .vw-q{font-weight:600;font-size:15px;margin:14px 0 8px}
+.vw-chips{display:flex;flex-wrap:wrap;gap:8px}
+.vw-chip{border:1.5px solid #E2CFC6;background:#FFFCFA;color:#2E1B20;border-radius:20px;min-height:42px;padding:0 14px;font-size:14.5px}
+.vw-chip[aria-pressed="true"]{background:#6B2737;border-color:#6B2737;color:#FFF7F4}
+.vw-row2{display:flex;gap:10px;margin-top:14px}
+.vw-row2 .vw-btn{margin-top:0}
+.vw-back{flex:0 0 auto;border:1.5px solid #E2CFC6;background:transparent;color:#6B2737;border-radius:26px;min-height:52px;padding:0 18px;font-size:15px}
+.vw-skip{display:block;margin:10px auto 0;border:0;background:transparent;color:#75585D;font-size:14px;min-height:40px;text-decoration:underline}
+.vw-card input[type=date]{min-height:50px}
 .vw-sheet{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:center;padding:0 12px calc(12px + env(safe-area-inset-bottom));pointer-events:none;font-family:Inter,system-ui,sans-serif}
 .vw-sheet[hidden]{display:none}
 .vw-sheet-in{pointer-events:auto;width:100%;max-width:496px;background:#6B2737;color:#FFF7F4;border-radius:26px;padding:18px 18px 16px;box-shadow:0 12px 40px rgba(46,27,32,.25);box-sizing:border-box}
@@ -853,16 +867,10 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
 </template>
 
 <div class="vw-overlay" id="boasvindas" hidden>
-  <div class="vw-logo">VERSA</div>
-  <div class="vw-slogan">Sua evolução. Seu ritmo.</div>
-  <form class="vw-card" id="bvForm">
-    <h1>Que bom ter você aqui.</h1>
-    <p>Eu sou a VERSA, sua companheira de rotina, alimentação, treino e autocuidado. Como você gosta de ser chamada?</p>
-    <label for="bvNome" style="position:absolute;left:-9999px">Seu nome</label>
-    <input id="bvNome" autocomplete="given-name" placeholder="Seu nome" maxlength="60">
-    <button class="vw-btn" id="bvBtn" disabled>Começar</button>
-  </form>
-  <div class="vw-note">Versão de teste gratuita. Seus dados ficam guardados só neste celular.</div>
+  <div class="vw-top"><div class="vw-logo">VERSA</div><div class="vw-slogan">Sua evolução. Seu ritmo.</div></div>
+  <div class="vw-dots" id="bvDots" aria-hidden="true"></div>
+  <form class="vw-card" id="bvForm" novalidate></form>
+  <div class="vw-note" id="bvNote">Versão de teste gratuita. Seus dados ficam guardados só neste celular.</div>
 </div>
 
 <div class="vw-sheet" id="instalar" hidden>
@@ -1823,23 +1831,87 @@ class VersaApp extends DCLogic {
 (function () {
   var app = versaMount(VersaApp, document.getElementById('tpl'), document.getElementById('app'));
 
-  /* Boas-vindas: pergunta o nome no primeiro acesso */
-  var ov = document.getElementById('boasvindas'), inp = document.getElementById('bvNome'), btn = document.getElementById('bvBtn');
+  /* Boas-vindas: nome e avaliação curta no primeiro acesso */
+  var ov = document.getElementById('boasvindas'), form = document.getElementById('bvForm'), dots = document.getElementById('bvDots');
   function precisaNome() { return !((app.state.av && app.state.av.nome) || '').trim(); }
-  if (precisaNome()) { ov.hidden = false; setTimeout(function () { inp.focus(); }, 300); }
-  inp.addEventListener('input', function () { btn.disabled = !inp.value.trim(); });
-  document.getElementById('bvForm').addEventListener('submit', function (e) {
+  function precisaAvaliar() { try { return !app.state.avFeita && !localStorage.getItem('versa:onboard'); } catch (e) { return !app.state.avFeita; } }
+  var pad2 = function (n) { return String(n).padStart(2, '0'); };
+  var hojeK = (function () { var d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); })();
+  var resp = { nome: '', objetivos: [], local: '', nivel: '', profissao: '', apoio: [], menstr: '' };
+  var esc = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  function chips(campo, ops, multi) {
+    return '<div class="vw-chips">' + ops.map(function (o) {
+      var on = multi ? resp[campo].indexOf(o) >= 0 : resp[campo] === o;
+      return '<button type="button" class="vw-chip" data-campo="' + campo + '" data-multi="' + (multi ? 1 : 0) + '" data-v="' + esc(o) + '" aria-pressed="' + on + '">' + esc(o) + '</button>';
+    }).join('') + '</div>';
+  }
+  var PASSOS = [
+    { id: 'nome', html: function () { return '<h1>Que bom ter você aqui.</h1><p>Eu sou a VERSA, sua companheira de rotina, alimentação, treino e autocuidado. Como você gosta de ser chamada?</p><label for="bvNome" style="position:absolute;left:-9999px">Seu nome</label><input id="bvNome" autocomplete="given-name" placeholder="Seu nome" maxlength="60" value="' + esc(resp.nome) + '">'; },
+      ok: function () { return !!resp.nome.trim(); }, btn: 'Começar' },
+    { id: 'obj', html: function () { return '<h1>Prazer, ' + esc(resp.nome.trim().split(/\s+/)[0]) + '!</h1><p>Vou te fazer 4 perguntinhas rápidas para deixar a VERSA com a sua cara.</p><div class="vw-q">O que você quer conquistar?</div>' + chips('objetivos', ['Emagrecer', 'Ganhar massa magra', 'Ter mais disposição', 'Organizar minha rotina', 'Cuidar da mente'], true); },
+      ok: function () { return resp.objetivos.length > 0; }, btn: 'Continuar' },
+    { id: 'treino', html: function () { return '<h1>Sobre o seu treino</h1><div class="vw-q">Onde você treina?</div>' + chips('local', ['Academia', 'Em casa'], false) + '<div class="vw-q">Como você se considera?</div>' + chips('nivel', ['Iniciante', 'Intermediária', 'Avançada'], false); },
+      ok: function () { return !!resp.local && !!resp.nivel; }, btn: 'Continuar' },
+    { id: 'vida', html: function () { return '<h1>Sobre a sua rotina</h1><div class="vw-q">Qual é a sua profissão?</div><input id="bvProf" placeholder="Ex.: enfermeira, professora, do lar..." maxlength="60" value="' + esc(resp.profissao) + '"><div class="vw-q">Em que mais você quer apoio? <span style="font-weight:400;color:#75585D">(opcional)</span></div>' + chips('apoio', ['Filhos', 'Relacionamento', 'Pais e família', 'Estilo e autoestima', 'Ansiedade', 'Sono', 'Trabalho', 'Alimentação emocional'], true); },
+      ok: function () { return true; }, btn: 'Continuar' },
+    { id: 'ciclo', html: function () { return '<h1>Seu ciclo</h1><p>Assim eu adapto treino, alimentação e autocuidado a cada fase do seu ciclo.</p><label class="vw-q" for="bvMen" style="display:block">Quando começou sua última menstruação?</label><input id="bvMen" type="date" max="' + hojeK + '" value="' + esc(resp.menstr) + '">'; },
+      ok: function () { return true; }, btn: 'Pronto!', pular: 'Não lembro ou não menstruo' }
+  ];
+  var passo = 0;
+  function desenhar() {
+    var P = PASSOS[passo];
+    dots.innerHTML = PASSOS.map(function (_, i) { return '<span class="' + (i === passo ? 'on' : '') + '"></span>'; }).join('');
+    form.innerHTML = P.html() + '<div class="vw-row2">' + (passo > 0 ? '<button type="button" class="vw-back" id="bvVoltar">Voltar</button>' : '') +
+      '<button class="vw-btn" id="bvBtn"' + (P.ok() ? '' : ' disabled') + '>' + P.btn + '</button></div>' +
+      (P.pular ? '<button type="button" class="vw-skip" id="bvPular">' + P.pular + '</button>' : '');
+    document.getElementById('bvNote').hidden = passo > 0;
+    var f = form.querySelector('input'); if (f && passo === 0) setTimeout(function () { f.focus(); }, 300);
+  }
+  function atualizaBtn() { var b = document.getElementById('bvBtn'); if (b) b.disabled = !PASSOS[passo].ok(); }
+  form.addEventListener('input', function (e) {
+    if (e.target.id === 'bvNome') resp.nome = e.target.value;
+    if (e.target.id === 'bvProf') resp.profissao = e.target.value;
+    if (e.target.id === 'bvMen') resp.menstr = e.target.value;
+    atualizaBtn();
+  });
+  form.addEventListener('click', function (e) {
+    var c = e.target.closest('.vw-chip');
+    if (c) {
+      var campo = c.getAttribute('data-campo'), v = c.getAttribute('data-v');
+      if (c.getAttribute('data-multi') === '1') { var i = resp[campo].indexOf(v); if (i >= 0) resp[campo].splice(i, 1); else resp[campo].push(v); c.setAttribute('aria-pressed', String(i < 0)); }
+      else { resp[campo] = v; form.querySelectorAll('.vw-chip[data-campo="' + campo + '"]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === c)); }); }
+      atualizaBtn(); return;
+    }
+    if (e.target.id === 'bvVoltar') { passo--; desenhar(); }
+    if (e.target.id === 'bvPular') { resp.menstr = ''; concluir(); }
+  });
+  form.addEventListener('submit', function (e) {
     e.preventDefault();
-    var nome = inp.value.trim(); if (!nome) return;
-    var primeiro = nome.split(/\s+/)[0];
-    app.setState({
-      av: Object.assign({}, app.state.av, { nome: nome }),
-      inicio: Date.now(),
-      msgs: [{ from: 'v', text: 'Oi, ' + primeiro + '! Eu sou a VERSA. Como posso cuidar de você hoje?' }]
-    });
+    if (!PASSOS[passo].ok()) return;
+    if (passo === 0) {
+      var nome = resp.nome.trim(), primeiro = nome.split(/\s+/)[0];
+      if (precisaNome()) app.setState({ av: Object.assign({}, app.state.av, { nome: nome }), inicio: Date.now(),
+        msgs: [{ from: 'v', text: 'Oi, ' + primeiro + '! Eu sou a VERSA. Como posso cuidar de você hoje?' }] });
+    }
+    if (passo < PASSOS.length - 1) { passo++; desenhar(); } else concluir();
+  });
+  function concluir() {
+    var st = app.state, patch = {
+      av: Object.assign({}, st.av, { objetivos: resp.objetivos.slice(), local: resp.local, nivel: resp.nivel, profissao: resp.profissao.trim(), apoio: resp.apoio.slice() }),
+      avFeita: true
+    };
+    if (resp.menstr) patch.ciclo = Object.assign({}, st.ciclo, { inicio: resp.menstr, hist: [] });
+    app.setState(patch);
+    try { localStorage.setItem('versa:onboard', '1'); } catch (e) {}
     ov.hidden = true;
     setTimeout(mostrarInstalar, 1500);
-  });
+  }
+  if (precisaNome() || precisaAvaliar()) {
+    if (!precisaNome()) { resp.nome = app.state.av.nome; passo = 1; }
+    var avA = app.state.av || {};
+    if (avA.local) resp.local = avA.local; if (avA.nivel) resp.nivel = avA.nivel;
+    ov.hidden = false; desenhar();
+  }
 
   /* Convite para instalar com ícone na tela inicial */
   var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -1850,7 +1922,7 @@ class VersaApp extends DCLogic {
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; mostrarInstalar(); });
   function adiado() { try { return Date.now() < +(localStorage.getItem('versa:instalarDepois') || 0); } catch (e) { return false; } }
   function mostrarInstalar() {
-    if (standalone || adiado() || precisaNome()) return;
+    if (standalone || adiado() || !ov.hidden) return;
     if (deferred) {
       txt.textContent = 'Instale a VERSA e abra direto pelo ícone, como qualquer outro aplicativo.';
       ok.hidden = false; ok.textContent = 'Instalar';
