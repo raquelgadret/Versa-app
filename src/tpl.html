@@ -62,6 +62,52 @@ textarea:focus,input:focus{outline:2px solid #84394A;outline-offset:1px}
 </sc-if>
 </div>
 
+<div style="padding: 22px 24px 0">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px">
+<div style="min-width: 0"><div style="font-size: 11px; letter-spacing: 2px; color: #6B2737; font-weight: 600">AGENDA</div><h2 class="serif" style="margin: 2px 0 0; font-size: 26px; font-weight: 500; line-height: 1.15">{{ agHome.titulo }}</h2></div>
+<sc-if value="{{ agHome.temItens }}" hint-placeholder-val="{{ true }}">
+<button onClick="{{ agHome.toggleEdit }}" style="flex-shrink: 0; border: 1px solid #E2CFC6; background: {{ agHome.btnBg }}; color: {{ agHome.btnFg }}; border-radius: 18px; padding: 0 16px; min-height: 40px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg>{{ agHome.btn }}</button>
+</sc-if>
+</div>
+<p style="margin: 6px 0 12px; font-size: 13px; color: #75585D; line-height: 1.4">{{ agHome.nota }}</p>
+<sc-if value="{{ agHome.viewing }}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{ agHome.temItens }}" hint-placeholder-val="{{ true }}">
+<div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 24px; padding: 4px 20px">
+<sc-for list="{{ agHome.items }}" as="e" hint-placeholder-count="4">
+<div style="display: flex; gap: 16px; padding: 13px 0; align-items: baseline; border-bottom: 1px solid #F3E8E3">
+<span class="serif" style="width: 52px; flex-shrink: 0; color: #6B2737; font-size: 19px">{{ e.hora }}</span>
+<span style="font-size: 15px; line-height: 1.4">{{ e.text }}</span>
+</div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ agHome.vazio }}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 24px; padding: 18px 20px; font-size: 14.5px; color: #4A2A31; line-height: 1.5">{{ agHome.vazioTxt }}</div>
+</sc-if>
+<button onClick="{{ agHome.novo }}" style="width: 100%; margin-top: 10px; border: 1.5px dashed #B98A92; background: #FFF7F4; color: #6B2737; border-radius: 22px; min-height: 50px; font-size: 15px; font-weight: 500">+ Adicionar compromisso</button>
+</sc-if>
+<sc-if value="{{ agHome.editing }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{ agHome.items }}" as="ea" hint-placeholder-count="3">
+<div style="display: flex; gap: 8px; align-items: center">
+<input type="time" value="{{ ea.horaV }}" onChange="{{ ea.onHora }}" aria-label="{{ ea.ariaHora }}" style="width: 112px; flex-shrink: 0; border: 1px solid #E2CFC6; background: #FFFCFA; border-radius: 16px; padding: 10px 10px; font-size: 16px; color: #2E1B20; min-height: 48px; box-sizing: border-box">
+<input value="{{ ea.text }}" onChange="{{ ea.onChange }}" aria-label="{{ ea.aria }}" placeholder="O que vai fazer?" style="flex: 1; border: 1px solid #E2CFC6; background: #FFFCFA; border-radius: 16px; padding: 12px 14px; font-size: 16px; color: #2E1B20; min-width: 0; min-height: 48px; box-sizing: border-box">
+<button onClick="{{ ea.remove }}" aria-label="{{ ea.removeLabel }}" style="width: 44px; height: 44px; flex-shrink: 0; border: 0; border-radius: 50%; background: #F7E8E4; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B2737" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+</sc-for>
+<button onClick="{{ agHome.add }}" style="border: 1.5px dashed #B98A92; background: transparent; color: #6B2737; border-radius: 22px; min-height: 48px; font-size: 14px; font-weight: 500">+ Adicionar compromisso</button>
+<button onClick="{{ agHome.toggleEdit }}" style="border: 0; background: #6B2737; color: #FFF7F4; border-radius: 22px; min-height: 48px; font-size: 15px; font-weight: 500">Salvar agenda</button>
+</div>
+</sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px">
+<button onClick="{{ lembToggle }}" style="border: 0; background: {{ lembBg }}; color: {{ lembFg }}; border-radius: 18px; padding: 0 14px; min-height: 40px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 6px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"></path></svg>{{ lembTxt }}</button>
+<sc-if value="{{ agHome.temExport }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ agHome.exportar }}" style="border: 1px solid #E2CFC6; background: #FFFCFA; color: #6B2737; border-radius: 18px; padding: 0 14px; min-height: 40px; font-size: 13px; font-weight: 500">Salvar no calendário do celular</button>
+</sc-if>
+</div>
+<sc-if value="{{ lembAviso }}" hint-placeholder-val="{{ false }}"><p style="margin: 8px 0 0; font-size: 13px; color: #4A2A31; line-height: 1.45">{{ lembAviso }}</p></sc-if>
+</div>
+
 <div style="padding: 16px 24px 0">
 <button onClick="{{ abrirCiclo }}" style="width: 100%; text-align: left; background: #F7E8E4; border: 0; border-radius: 24px; padding: 18px 20px; color: #2E1B20; display: flex; gap: 14px; align-items: center">
 <span style="width: 46px; height: 46px; border-radius: 50%; background: #6B2737; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFF7F4" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"></path></svg></span>
@@ -111,36 +157,6 @@ textarea:focus,input:focus{outline:2px solid #84394A;outline-offset:1px}
 </div>
 </div>
 
-<div style="padding: 26px 24px 0">
-<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 4px">
-<h2 class="serif" style="margin: 0; font-size: 26px; font-weight: 500">Agenda de hoje</h2>
-<button onClick="{{ agHome.toggleEdit }}" style="border: 1px solid #E2CFC6; background: {{ agHome.btnBg }}; color: {{ agHome.btnFg }}; border-radius: 18px; padding: 0 16px; min-height: 36px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg>{{ agHome.btn }}</button>
-</div>
-<p style="margin: 0 0 12px; font-size: 13px; color: #75585D; line-height: 1.4">{{ agHome.nota }}</p>
-<sc-if value="{{ agHome.viewing }}" hint-placeholder-val="{{ true }}">
-<div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 24px; padding: 6px 20px">
-<sc-for list="{{ agHome.items }}" as="e" hint-placeholder-count="4">
-<div style="display: flex; gap: 18px; padding: 13px 0; align-items: baseline">
-<span class="serif" style="width: 48px; color: #6B2737; font-size: 18px">{{ e.hora }}</span>
-<span style="font-size: 15px">{{ e.text }}</span>
-</div>
-</sc-for>
-<sc-if value="{{ agHome.vazio }}" hint-placeholder-val="{{ false }}"><div style="padding: 14px 0; font-size: 14px; color: #75585D">Nada marcado. Toque em Editar para adicionar.</div></sc-if>
-</div>
-</sc-if>
-<sc-if value="{{ agHome.editing }}" hint-placeholder-val="{{ false }}">
-<div style="display: flex; flex-direction: column; gap: 8px">
-<sc-for list="{{ agHome.items }}" as="ea" hint-placeholder-count="3">
-<div style="display: flex; gap: 8px; align-items: center">
-<input value="{{ ea.hora }}" onChange="{{ ea.onHora }}" aria-label="{{ ea.ariaHora }}" inputmode="numeric" style="width: 74px; flex-shrink: 0; border: 1px solid #E2CFC6; background: #FFFCFA; border-radius: 16px; padding: 12px 14px; font-size: 15px; color: #2E1B20; min-width: 0">
-<input value="{{ ea.text }}" onChange="{{ ea.onChange }}" aria-label="{{ ea.aria }}" style="flex: 1; border: 1px solid #E2CFC6; background: #FFFCFA; border-radius: 16px; padding: 12px 14px; font-size: 15px; color: #2E1B20; min-width: 0">
-<button onClick="{{ ea.remove }}" aria-label="{{ ea.removeLabel }}" style="width: 44px; height: 44px; flex-shrink: 0; border: 0; border-radius: 50%; background: #F7E8E4; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B2737" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
-</div>
-</sc-for>
-<button onClick="{{ agHome.add }}" style="border: 1.5px dashed #B98A92; background: transparent; color: #6B2737; border-radius: 22px; padding: 12px; font-size: 14px; font-weight: 500">+ {{ agHome.addLabel }}</button>
-</div>
-</sc-if>
-</div>
 
 <div style="padding: 26px 24px 0">
 <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 4px">
@@ -226,13 +242,71 @@ textarea:focus,input:focus{outline:2px solid #84394A;outline-offset:1px}
 <div style="font-size: 11px; letter-spacing: 2px; color: #75585D; font-weight: 600">ORGANIZAÇÃO</div>
 <h1 class="serif" style="margin: 4px 0 2px; font-size: 36px; font-weight: 500">Minha rotina</h1>
 <p style="margin: 0 0 16px; font-size: 14px; color: #75585D">{{ diaTitulo }}</p>
-<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px">
-<sc-for list="{{ diasSemana }}" as="d" hint-placeholder-count="7">
-<button onClick="{{ d.pick }}" aria-pressed="{{ d.on }}" aria-label="{{ d.aria }}" style="border: 1px solid #ECDDD5; background: {{ d.bg }}; color: {{ d.fg }}; border-radius: 16px; padding: 6px 0; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px">
-<span style="font-size: 13px; font-weight: 500">{{ d.sem }}</span><span style="font-size: 9.5px; line-height: 11px; height: 11px">{{ d.hoje }}</span>
+</div>
+
+<div style="padding: 4px 24px 0">
+<div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 24px; padding: 14px 12px 12px; margin-bottom: 18px">
+<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; gap: 6px">
+<button onClick="{{ agMesAnt }}" aria-label="Mês anterior" style="width: 40px; height: 40px; border: 0; border-radius: 50%; background: #F7E8E4; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B2737" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
+<div style="display: flex; align-items: center; gap: 8px"><span class="serif" style="font-size: 22px; font-weight: 500">{{ agMesTitulo }}</span>
+<sc-if value="{{ agForaDeHoje }}" hint-placeholder-val="{{ false }}"><button onClick="{{ agIrHoje }}" style="border: 1px solid #E2CFC6; background: #FFFCFA; color: #6B2737; border-radius: 14px; padding: 0 10px; min-height: 30px; font-size: 12px; font-weight: 500">Hoje</button></sc-if></div>
+<button onClick="{{ agMesProx }}" aria-label="Próximo mês" style="width: 40px; height: 40px; border: 0; border-radius: 50%; background: #F7E8E4; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B2737" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; font-size: 11px; color: #75585D; font-weight: 600; margin-bottom: 2px">
+<span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span><span>D</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px">
+<sc-for list="{{ agCal }}" as="ac" hint-placeholder-count="31">
+<button onClick="{{ ac.pick }}" disabled="{{ ac.vazio }}" aria-label="{{ ac.aria }}" style="border: 0; background: transparent; padding: 2px 0; min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center">
+<span style="width: 34px; height: 34px; border-radius: 50%; background: {{ ac.bg }}; color: {{ ac.fg }}; border: 1.5px solid {{ ac.border }}; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 500">{{ ac.n }}</span>
+<span style="width: 5px; height: 5px; border-radius: 50%; background: {{ ac.dot }}; margin-top: 2px"></span>
 </button>
 </sc-for>
 </div>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px">
+<div style="min-width: 0"><div style="font-size: 11px; letter-spacing: 2px; color: #6B2737; font-weight: 600">AGENDA</div><h2 class="serif" style="margin: 2px 0 0; font-size: 24px; font-weight: 500; line-height: 1.15">{{ agRot.titulo }}</h2></div>
+<sc-if value="{{ agRot.temItens }}" hint-placeholder-val="{{ true }}">
+<button onClick="{{ agRot.toggleEdit }}" style="flex-shrink: 0; border: 1px solid #E2CFC6; background: {{ agRot.btnBg }}; color: {{ agRot.btnFg }}; border-radius: 18px; padding: 0 16px; min-height: 40px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg>{{ agRot.btn }}</button>
+</sc-if>
+</div>
+<p style="margin: 6px 0 12px; font-size: 13px; color: #75585D; line-height: 1.4">{{ agRot.nota }}</p>
+<sc-if value="{{ agRot.viewing }}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{ agRot.temItens }}" hint-placeholder-val="{{ true }}">
+<div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 24px; padding: 4px 20px">
+<sc-for list="{{ agRot.items }}" as="e" hint-placeholder-count="4">
+<div style="display: flex; gap: 16px; padding: 13px 0; align-items: baseline; border-bottom: 1px solid #F3E8E3">
+<span class="serif" style="width: 52px; flex-shrink: 0; color: #6B2737; font-size: 19px">{{ e.hora }}</span>
+<span style="font-size: 15px; line-height: 1.4">{{ e.text }}</span>
+</div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ agRot.vazio }}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 24px; padding: 18px 20px; font-size: 14.5px; color: #4A2A31; line-height: 1.5">{{ agRot.vazioTxt }}</div>
+</sc-if>
+<button onClick="{{ agRot.novo }}" style="width: 100%; margin-top: 10px; border: 1.5px dashed #B98A92; background: #FFF7F4; color: #6B2737; border-radius: 22px; min-height: 50px; font-size: 15px; font-weight: 500">+ Adicionar compromisso</button>
+</sc-if>
+<sc-if value="{{ agRot.editing }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{ agRot.items }}" as="ea" hint-placeholder-count="3">
+<div style="display: flex; gap: 8px; align-items: center">
+<input type="time" value="{{ ea.horaV }}" onChange="{{ ea.onHora }}" aria-label="{{ ea.ariaHora }}" style="width: 112px; flex-shrink: 0; border: 1px solid #E2CFC6; background: #FFFCFA; border-radius: 16px; padding: 10px 10px; font-size: 16px; color: #2E1B20; min-height: 48px; box-sizing: border-box">
+<input value="{{ ea.text }}" onChange="{{ ea.onChange }}" aria-label="{{ ea.aria }}" placeholder="O que vai fazer?" style="flex: 1; border: 1px solid #E2CFC6; background: #FFFCFA; border-radius: 16px; padding: 12px 14px; font-size: 16px; color: #2E1B20; min-width: 0; min-height: 48px; box-sizing: border-box">
+<button onClick="{{ ea.remove }}" aria-label="{{ ea.removeLabel }}" style="width: 44px; height: 44px; flex-shrink: 0; border: 0; border-radius: 50%; background: #F7E8E4; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B2737" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+</sc-for>
+<button onClick="{{ agRot.add }}" style="border: 1.5px dashed #B98A92; background: transparent; color: #6B2737; border-radius: 22px; min-height: 48px; font-size: 14px; font-weight: 500">+ Adicionar compromisso</button>
+<button onClick="{{ agRot.toggleEdit }}" style="border: 0; background: #6B2737; color: #FFF7F4; border-radius: 22px; min-height: 48px; font-size: 15px; font-weight: 500">Salvar agenda</button>
+</div>
+</sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px">
+<button onClick="{{ lembToggle }}" style="border: 0; background: {{ lembBg }}; color: {{ lembFg }}; border-radius: 18px; padding: 0 14px; min-height: 40px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 6px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"></path></svg>{{ lembTxt }}</button>
+<sc-if value="{{ agRot.temExport }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ agRot.exportar }}" style="border: 1px solid #E2CFC6; background: #FFFCFA; color: #6B2737; border-radius: 18px; padding: 0 14px; min-height: 40px; font-size: 13px; font-weight: 500">Salvar no calendário do celular</button>
+</sc-if>
+</div>
+<sc-if value="{{ lembAviso }}" hint-placeholder-val="{{ false }}"><p style="margin: 8px 0 0; font-size: 13px; color: #4A2A31; line-height: 1.45">{{ lembAviso }}</p></sc-if>
 </div>
 
 <sc-if value="{{ temProfissao }}" hint-placeholder-val="{{ false }}">
@@ -249,36 +323,6 @@ textarea:focus,input:focus{outline:2px solid #84394A;outline-offset:1px}
 </div>
 </sc-if>
 
-<div style="padding: 20px 24px 0">
-<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 4px">
-<h2 class="serif" style="margin: 0; font-size: 24px; font-weight: 500">Agenda</h2>
-<button onClick="{{ agRot.toggleEdit }}" style="border: 1px solid #E2CFC6; background: {{ agRot.btnBg }}; color: {{ agRot.btnFg }}; border-radius: 18px; padding: 0 16px; min-height: 36px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg>{{ agRot.btn }}</button>
-</div>
-<p style="margin: 0 0 12px; font-size: 13px; color: #75585D; line-height: 1.4">{{ agRot.nota }}</p>
-<sc-if value="{{ agRot.viewing }}" hint-placeholder-val="{{ true }}">
-<div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 24px; padding: 6px 20px">
-<sc-for list="{{ agRot.items }}" as="e" hint-placeholder-count="4">
-<div style="display: flex; gap: 18px; padding: 13px 0; align-items: baseline">
-<span class="serif" style="width: 48px; color: #6B2737; font-size: 18px">{{ e.hora }}</span>
-<span style="font-size: 15px">{{ e.text }}</span>
-</div>
-</sc-for>
-<sc-if value="{{ agRot.vazio }}" hint-placeholder-val="{{ false }}"><div style="padding: 14px 0; font-size: 14px; color: #75585D">Nada marcado. Toque em Editar para adicionar.</div></sc-if>
-</div>
-</sc-if>
-<sc-if value="{{ agRot.editing }}" hint-placeholder-val="{{ false }}">
-<div style="display: flex; flex-direction: column; gap: 8px">
-<sc-for list="{{ agRot.items }}" as="ea" hint-placeholder-count="3">
-<div style="display: flex; gap: 8px; align-items: center">
-<input value="{{ ea.hora }}" onChange="{{ ea.onHora }}" aria-label="{{ ea.ariaHora }}" inputmode="numeric" style="width: 74px; flex-shrink: 0; border: 1px solid #E2CFC6; background: #FFFCFA; border-radius: 16px; padding: 12px 14px; font-size: 15px; color: #2E1B20; min-width: 0">
-<input value="{{ ea.text }}" onChange="{{ ea.onChange }}" aria-label="{{ ea.aria }}" style="flex: 1; border: 1px solid #E2CFC6; background: #FFFCFA; border-radius: 16px; padding: 12px 14px; font-size: 15px; color: #2E1B20; min-width: 0">
-<button onClick="{{ ea.remove }}" aria-label="{{ ea.removeLabel }}" style="width: 44px; height: 44px; flex-shrink: 0; border: 0; border-radius: 50%; background: #F7E8E4; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B2737" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
-</div>
-</sc-for>
-<button onClick="{{ agRot.add }}" style="border: 1.5px dashed #B98A92; background: transparent; color: #6B2737; border-radius: 22px; padding: 12px; font-size: 14px; font-weight: 500">+ {{ agRot.addLabel }}</button>
-</div>
-</sc-if>
-</div>
 
 <div style="padding: 24px 24px 0">
 <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 4px">

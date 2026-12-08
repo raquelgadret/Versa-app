@@ -34,7 +34,7 @@ class Component extends DCLogic {
     const exDone = {};
     for (let i = 0; i < hojeIdx && i < 5; i++) for (let j = 0; j < 7; j++) if (i % 2 === 0 || j < 4) exDone[i + '-' + j] = true;
     this.state = {
-      ciclo: { inicio: null, duracao: 28, menstr: 5, hist: [] }, cicloSetup: { data: '', duracao: 28, menstr: 5 }, cicloEditando: false, cicloMes: 0,
+      ciclo: { inicio: null, duracao: 28, menstr: 5, hist: [] }, cicloSetup: { data: '', duracao: 28, menstr: 5 }, cicloEditando: false, cicloMes: 0, agDatas: {}, agSel: null, agMes: 0, lembretes: false, lembAviso: '',
       tab: 'inicio', sub: null, mood: null, closed: false, gratidao: '', ciAgenda: null,
       d: hojeIdx, days: days, edit: {}, semSel: hojeIdx,
       av: { nome: 'Raquel', idade: '', profissao: '', objetivos: ['Emagrecer'], local: 'Academia', nivel: 'Iniciante', apoio: [], conte: '' }, avFeita: false,
@@ -124,6 +124,95 @@ class Component extends DCLogic {
     setTimeout(() => {
       this.setState({ typing: false, msgs: this.state.msgs.concat([{ from: 'v', text: this.resposta(texto, topic) }]) });
     }, 1100);
+  }
+  agendaVals(s, set) {
+    const VINHO = '#6B2737', MUTED = '#75585D';
+    const pad = (n) => String(n).padStart(2, '0');
+    const toKey = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    const fromKey = (k) => { const p = String(k).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2], 12); };
+    const hoje = new Date(); hoje.setHours(12, 0, 0, 0);
+    const hojeKey = toKey(hoje);
+    const sel = s.agSel || hojeKey;
+    const wd = (d) => (d.getDay() + 6) % 7;
+    const SEM = ['segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado', 'domingo'];
+    const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+    const nomeData = (k) => { const d = fromKey(k); const t = SEM[wd(d)] + ', ' + d.getDate() + ' de ' + MESES[d.getMonth()]; return t.charAt(0).toUpperCase() + t.slice(1); };
+    const datas = s.agDatas || {};
+    const proprio = (k) => Object.prototype.hasOwnProperty.call(datas, k);
+    const itensDe = (k) => proprio(k) ? datas[k] : ((s.days[wd(fromKey(k))] || {}).agenda || []);
+    const ordena = (a) => a.filter((x) => (x.text || '').trim() || (x.hora || '').trim()).slice().sort((x, y) => (x.hora || '99').localeCompare(y.hora || '99'));
+    const setDia = (k, fn) => {
+      const cur = this.state.agDatas || {};
+      const base = Object.prototype.hasOwnProperty.call(cur, k) ? cur[k] : ((this.state.days[wd(fromKey(k))] || {}).agenda || []).map((x) => ({ hora: x.hora, text: x.text }));
+      set({ agDatas: Object.assign({}, cur, { [k]: fn(base) }) });
+    };
+    const lembreteOk = typeof Notification !== 'undefined';
+    const lembOn = !!s.lembretes && lembreteOk && Notification.permission === 'granted';
+
+    const mk = (id, k) => {
+      const editing = !!s.edit[id];
+      const arr = itensDe(k);
+      const sug = !proprio(k) && arr.length > 0;
+      const ehHoje = k === hojeKey;
+      const proprios = proprio(k) ? arr.filter((x) => (x.hora || '').trim() && (x.text || '').trim()) : [];
+      return {
+        editing, viewing: !editing, vazio: arr.length === 0, temItens: arr.length > 0,
+        titulo: ehHoje ? 'Hoje · ' + nomeData(k).split(',')[1].trim() : nomeData(k),
+        btn: editing ? 'Pronto' : 'Editar', btnBg: editing ? VINHO : '#FFFCFA', btnFg: editing ? '#FFF7F4' : VINHO,
+        nota: editing ? 'Escolha o horário e escreva do seu jeito. Pode apagar ou adicionar à vontade.'
+          : sug ? 'Sugestões da VERSA para este dia. Toque em Editar e deixe com a sua cara.'
+          : arr.length ? 'Sua agenda. Eu te aviso 15 minutos antes de cada compromisso.' : '',
+        vazioTxt: ehHoje ? 'Seu dia está livre. Que tal reservar um tempo só para você?' : 'Nada marcado para este dia ainda.',
+        toggleEdit: () => {
+          if (editing && Object.prototype.hasOwnProperty.call(this.state.agDatas || {}, k)) setDia(k, (a) => ordena(a));
+          set({ edit: Object.assign({}, this.state.edit, { [id]: !editing }) });
+        },
+        novo: () => { setDia(k, (a) => a.concat([{ hora: '', text: '' }])); set({ edit: Object.assign({}, this.state.edit, { [id]: true }) }); },
+        add: () => setDia(k, (a) => a.concat([{ hora: '', text: '' }])),
+        items: arr.map((x, i) => ({ text: x.text, hora: x.hora || '--:--', horaV: x.hora || '',
+          aria: 'Compromisso ' + (i + 1), ariaHora: 'Horário do compromisso ' + (i + 1), removeLabel: 'Remover ' + (x.text || 'compromisso'),
+          onChange: (e) => { const v = e.target.value; setDia(k, (a) => a.map((y, j) => j === i ? Object.assign({}, y, { text: v }) : y)); },
+          onHora: (e) => { const v = e.target.value; setDia(k, (a) => a.map((y, j) => j === i ? Object.assign({}, y, { hora: v }) : y)); },
+          remove: () => setDia(k, (a) => a.filter((y, j) => j !== i)) })),
+        temExport: proprios.length > 0,
+        exportar: () => { if (window.versaExportarAgenda) window.versaExportarAgenda(k, proprios); }
+      };
+    };
+
+    // calendário do mês da rotina
+    const base = new Date(hoje.getFullYear(), hoje.getMonth() + (s.agMes || 0), 1, 12);
+    const nDias = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate();
+    const cel = [];
+    for (let i = 0; i < wd(base); i++) cel.push({ vazio: true, n: '', bg: 'transparent', fg: 'transparent', border: 'transparent', dot: 'transparent', aria: '', pick: () => {} });
+    for (let i = 1; i <= nDias; i++) {
+      const d = new Date(base.getFullYear(), base.getMonth(), i, 12); const k = toKey(d);
+      const on = k === sel, eh = k === hojeKey;
+      const tem = proprio(k) && datas[k].some((x) => (x.text || '').trim());
+      cel.push({ vazio: false, n: String(i), bg: on ? VINHO : 'transparent', fg: on ? '#FFF7F4' : '#2E1B20', border: eh && !on ? VINHO : 'transparent',
+        dot: tem ? (on ? '#FFF7F4' : '#C98F99') : 'transparent',
+        aria: nomeData(k) + (eh ? ', hoje' : '') + (tem ? ', com compromissos' : ''),
+        pick: () => set({ agSel: k, d: wd(d), edit: Object.assign({}, this.state.edit, { agRot: false }) }) });
+    }
+    const MesCap = (m) => m.charAt(0).toUpperCase() + m.slice(1);
+    return {
+      agHome: mk('agHome', hojeKey), agRot: mk('agRot', sel),
+      diaTitulo: nomeData(sel) + (sel === hojeKey ? ' · hoje' : ''),
+      agCal: cel, agMesTitulo: MesCap(MESES[base.getMonth()]) + ' ' + base.getFullYear(),
+      agMesAnt: () => set({ agMes: (this.state.agMes || 0) - 1 }), agMesProx: () => set({ agMes: (this.state.agMes || 0) + 1 }),
+      agIrHoje: () => set({ agSel: hojeKey, agMes: 0, d: wd(hoje) }), agForaDeHoje: sel !== hojeKey || (s.agMes || 0) !== 0,
+      lembOn, lembOff: !lembOn,
+      lembTxt: lembOn ? 'Lembretes ligados: aviso 15 min antes' : 'Ativar lembrete 15 min antes',
+      lembBg: lembOn ? '#F7E8E4' : VINHO, lembFg: lembOn ? VINHO : '#FFF7F4',
+      lembAviso: s.lembAviso || '',
+      lembToggle: () => {
+        if (lembOn) { set({ lembretes: false, lembAviso: 'Lembretes desligados.' }); return; }
+        if (!lembreteOk) { set({ lembAviso: 'Para receber avisos, instale a VERSA na tela inicial do celular e abra por lá.' }); return; }
+        Notification.requestPermission().then((p) => {
+          if (p === 'granted') { set({ lembretes: true, lembAviso: 'Pronto! Vou te avisar 15 minutos antes de cada compromisso.' }); if (window.versaTestarLembrete) window.versaTestarLembrete(); }
+          else set({ lembretes: false, lembAviso: 'O celular bloqueou os avisos. Libere em Ajustes, Notificações, VERSA.' });
+        });
+      }
+    };
   }
   cicloVals(s, set) {
     const c = s.ciclo || {};
@@ -593,7 +682,8 @@ class Component extends DCLogic {
       salvarTreino: () => set({ treinoSalvoMsg: true }), salvarTreinoBtn: 'Salvar treino de ' + semLongo[s.d],
       treinoSalvoMsg: s.treinoSalvoMsg,
       nav,
-      ...this.cicloVals(s, set)
+      ...this.cicloVals(s, set),
+      ...this.agendaVals(s, set)
     };
   }
 }

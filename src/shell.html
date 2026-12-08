@@ -135,6 +135,67 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
   window.addEventListener('appinstalled', function () { fechar(365); });
   if (!precisaNome()) setTimeout(mostrarInstalar, 2500);
 
+  /* Lembretes da agenda: aviso 15 minutos antes */
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function chave(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function avisar(titulo, corpo, tag) {
+    var op = { body: corpo, tag: tag, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png' };
+    if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistration) {
+      navigator.serviceWorker.getRegistration().then(function (r) {
+        if (r && r.showNotification) r.showNotification(titulo, op); else try { new Notification(titulo, op); } catch (e) {}
+      }).catch(function () { try { new Notification(titulo, op); } catch (e) {} });
+    } else { try { new Notification(titulo, op); } catch (e) {} }
+  }
+  window.versaTestarLembrete = function () { avisar('VERSA', 'Lembretes ligados! Eu te aviso 15 minutos antes dos seus compromissos.', 'versa-teste'); };
+  function enviados() { try { return JSON.parse(localStorage.getItem('versa:avisados') || '{}'); } catch (e) { return {}; } }
+  function verificarLembretes() {
+    var st = app.state;
+    if (!st.lembretes || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    var agora = new Date(), k = chave(agora);
+    var itens = (st.agDatas && st.agDatas[k]) || [];
+    var env = enviados(), mudou = false;
+    itens.forEach(function (x) {
+      if (!x.hora || !(x.text || '').trim()) return;
+      var p = x.hora.split(':'); var t = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate(), +p[0], +p[1]);
+      var falta = (t - agora) / 60000;
+      var id = k + ' ' + x.hora + ' ' + x.text;
+      if (falta <= 15 && falta > -1 && !env[id]) {
+        avisar('Daqui a ' + Math.max(1, Math.round(falta)) + ' min: ' + x.text, x.hora + ' · VERSA, sua agenda', id);
+        env[id] = Date.now(); mudou = true;
+      }
+    });
+    if (mudou) {
+      Object.keys(env).forEach(function (i) { if (Date.now() - env[i] > 3 * 864e5) delete env[i]; });
+      try { localStorage.setItem('versa:avisados', JSON.stringify(env)); } catch (e) {}
+    }
+  }
+  setInterval(verificarLembretes, 20000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) verificarLembretes(); });
+  setTimeout(verificarLembretes, 3000);
+
+  /* Salvar compromissos no calendário do celular, com alarme 15 min antes */
+  window.versaExportarAgenda = function (k, itens) {
+    var ymd = k.replace(/-/g, ''), stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+    var esc = function (t) { return String(t).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\n/g, '\\n'); };
+    var L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//VERSA//Agenda//PT-BR', 'CALSCALE:GREGORIAN'];
+    itens.forEach(function (x, i) {
+      var p = x.hora.split(':'); var ini = ymd + 'T' + pad(+p[0]) + pad(+p[1]) + '00';
+      var fimD = new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10), +p[0], +p[1] + 60);
+      var fim = chave(fimD).replace(/-/g, '') + 'T' + pad(fimD.getHours()) + pad(fimD.getMinutes()) + '00';
+      L.push('BEGIN:VEVENT', 'UID:versa-' + ymd + '-' + i + '-' + Date.now() + '@versa', 'DTSTAMP:' + stamp, 'DTSTART:' + ini, 'DTEND:' + fim,
+        'SUMMARY:' + esc(x.text), 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc(x.text), 'TRIGGER:-PT15M', 'END:VALARM', 'END:VEVENT');
+    });
+    L.push('END:VCALENDAR');
+    var ics = L.join('\r\n');
+    try {
+      var blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a'); a.href = url; a.download = 'versa-agenda-' + k + '.ics';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+    } catch (e) { location.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics); }
+  };
+
   /* Funciona mesmo sem internet depois do primeiro acesso */
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });

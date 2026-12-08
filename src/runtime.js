@@ -3,7 +3,7 @@
   'use strict';
 
   var STORE_KEY = 'versa:v1';
-  var TRANSIENT = ['typing', 'edit', 'exAberto', 'treinoSalvoMsg', 'sub', 'tab', 'draft', 'cicloEditando', 'cicloMes'];
+  var TRANSIENT = ['typing', 'edit', 'exAberto', 'treinoSalvoMsg', 'sub', 'tab', 'draft', 'cicloEditando', 'cicloMes', 'agSel', 'agMes', 'lembAviso'];
 
   function DCLogic(props) { this.props = props || {}; this.state = {}; }
   DCLogic.prototype.setState = function (patch) {
