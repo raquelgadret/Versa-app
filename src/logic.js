@@ -5,23 +5,9 @@ class Component extends DCLogic {
     const hojeIdx = (new Date().getDay() + 6) % 7;
     const it = (text) => ({ text: text, done: false });
     const ag = (pairs) => pairs.map((x) => ({ hora: x[0], text: x[1] }));
-    const util = (i) => ({
-      agenda: ag(i === 2 ? [['07:00', 'Café da manhã com calma'], ['12:30', 'Almoço com proteína'], ['15:00', 'Consulta médica'], ['18:00', 'Academia']]
-        : [['07:00', 'Café da manhã com calma'], ['10:30', 'Reunião de equipe'], ['18:00', 'Academia'], ['21:30', 'Ritual noturno']]),
-      prios: [it('Treino + 30 min de cardio'), it(i === 0 ? 'Preparar marmitas da semana' : 'Comer com calma nas refeições'), it('Dormir antes das 23h')],
-      tasks: [it('Beber 2 litros de água'), it('Treino na academia + cardio'), it(i === 0 ? 'Comprar frutas da semana' : 'Responder e-mails importantes'), it('Ler 10 páginas')],
-      rits: [it('Respiração consciente ao acordar'), it('Pausa de 15 min sem celular'), it(i === 4 ? 'Taça de vinho e música boa' : 'Skincare noturno'), it('Chá antes de dormir')]
-    });
-    const sab = { agenda: ag([['09:00', 'Caminhada ao ar livre'], ['11:00', 'Mercado da semana'], ['16:00', 'Salão ou manicure'], ['20:00', 'Jantar com quem eu amo']]),
-      prios: [it('Descansar de verdade'), it('Tempo com quem eu amo'), it('Fazer algo só por mim')],
-      tasks: [it('Beber 2 litros de água'), it('Mercado da semana'), it('Ler 10 páginas')],
-      rits: [it('Banho demorado e máscara facial'), it('Hidratação no cabelo'), it('Um filme sem culpa')] };
-    const dom = { agenda: ag([['09:30', 'Café da manhã sem pressa'], ['12:00', 'Almoço em família'], ['17:00', 'Planejar a semana'], ['21:30', 'Dormir cedo']]),
-      prios: [it('Planejar a semana com calma'), it('Preparar as marmitas'), it('Dormir cedo')],
-      tasks: [it('Beber 2 litros de água'), it('Separar roupas da semana'), it('Preparar marmitas')],
-      rits: [it('Caminhada leve ao ar livre'), it('Escrever 3 intenções para a semana'), it('Dormir até 22h30')] };
+    const sugs = this.sugDias({ objetivos: ['Emagrecer'], local: 'Academia', apoio: [], profissao: '' });
     const aguaSeed = [8, 6, 7, 5, 8, 4, 6];
-    const days = [0, 1, 2, 3, 4].map(util).concat([sab, dom]).map((d, i) => {
+    const days = sugs.map((d, i) => {
       const o = Object.assign({ dieta: {}, dietaSalva: false, agua: i < hojeIdx ? aguaSeed[i] : i === hojeIdx ? 3 : 0 }, d);
       if (i < hojeIdx) {
         const mark = (arr, f) => arr.map((x, j) => Object.assign({}, x, { done: f(j) }));
@@ -44,6 +30,67 @@ class Component extends DCLogic {
       msgs: [{ from: 'v', text: 'Oi, Raquel! Como posso cuidar de você hoje?' }]
     };
     this.scrollEl = null;
+  }
+  // Sugestões do dia feitas a partir da avaliação de cada usuária (nada de agenda pronta)
+  sugDias(av) {
+    av = av || {};
+    const it = (text) => ({ text: text, done: false });
+    const obj = av.objetivos || [], apoio = av.apoio || [], casa = av.local === 'Em casa';
+    const OBJ = { 'Emagrecer': ['Proteína e salada no almoço e no jantar', 'Trocar o doce por uma fruta'],
+      'Ganhar massa magra': ['Proteína em todas as refeições', 'Dormir bem para o músculo crescer'],
+      'Ter mais disposição': ['Dormir de 7 a 8 horas', 'Tomar sol por 10 minutos'],
+      'Organizar minha rotina': ['Planejar o dia de amanhã (5 min)', 'Resolver primeiro a tarefa mais importante'],
+      'Cuidar da mente': ['10 minutos só para mim, sem celular', 'Escrever como estou me sentindo'] };
+    const AP = { 'Filhos': 'Tempo de qualidade com os filhos', 'Relacionamento': 'Um momento a dois, sem celular',
+      'Pais e família': 'Mandar mensagem ou ligar para a família', 'Estilo e autoestima': 'Me arrumar para mim mesma',
+      'Ansiedade': '5 minutos de respiração consciente', 'Sono': 'Telas desligadas 30 min antes de dormir',
+      'Trabalho': 'Pausas curtas a cada 2 horas de trabalho', 'Alimentação emocional': 'Antes de comer: é fome ou é emoção?' };
+    const RIT_AP = { 'Ansiedade': 'Respiração 4-7-8 antes de dormir', 'Sono': 'Chá calmante e luz baixa à noite',
+      'Estilo e autoestima': 'Skincare com carinho', 'Cuidar da mente': 'Escrever 3 coisas boas do dia' };
+    const objItens = [].concat(...obj.map((o) => OBJ[o] || []));
+    const apItens = apoio.map((a) => AP[a]).filter(Boolean);
+    const ritExtra = apoio.concat(obj).map((a) => RIT_AP[a]).filter(Boolean);
+    const treino = casa ? 'Treino em casa + 30 min de cardio' : 'Treino na academia + 30 min de cardio';
+    const uniq = (a) => a.filter((x, i) => x && a.indexOf(x) === i);
+    return [0, 1, 2, 3, 4, 5, 6].map((i) => {
+      const fds = i >= 5;
+      const o1 = objItens.length ? objItens[i % objItens.length] : 'Comer com calma nas refeições';
+      const o2 = objItens.length > 1 ? objItens[(i + 1) % objItens.length] : 'Ler 10 páginas';
+      const ap = apItens.length ? apItens[i % apItens.length] : (fds ? 'Fazer algo só por mim' : 'Dormir antes das 23h');
+      const prios = fds ? uniq(['Descansar de verdade', ap, i === 6 ? 'Planejar a semana com calma' : 'Fazer algo só por mim'])
+        : uniq([treino, o1, ap]);
+      const tasks = uniq(['Beber 2 litros de água', fds ? 'Caminhada leve ou alongamento' : treino, o2, fds ? (i === 6 ? 'Preparar as marmitas da semana' : 'Mercado da semana') : (av.profissao ? 'Alongar no intervalo do trabalho' : 'Ler 10 páginas')]);
+      const rits = uniq(fds ? ['Banho demorado e máscara facial', ritExtra[0] || 'Um filme sem culpa', 'Dormir sem despertador']
+        : ['Respiração consciente ao acordar', 'Pausa de 15 min sem celular', ritExtra[i % (ritExtra.length || 1)] || 'Skincare noturno', 'Chá antes de dormir']);
+      return { agenda: [], prios: prios.slice(0, 3).map(it), tasks: tasks.slice(0, 4).map(it), rits: rits.slice(0, 4).map(it) };
+    });
+  }
+  // Troca as sugestões pelas da usuária, mantendo o que ela mesma escreveu
+  personalizar(av) {
+    const st = this.state;
+    const DEMO = new Set(['Treino + 30 min de cardio', 'Preparar marmitas da semana', 'Comer com calma nas refeições', 'Dormir antes das 23h', 'Beber 2 litros de água', 'Treino na academia + cardio', 'Comprar frutas da semana', 'Responder e-mails importantes', 'Ler 10 páginas', 'Respiração consciente ao acordar', 'Pausa de 15 min sem celular', 'Taça de vinho e música boa', 'Skincare noturno', 'Chá antes de dormir', 'Descansar de verdade', 'Tempo com quem eu amo', 'Fazer algo só por mim', 'Mercado da semana', 'Banho demorado e máscara facial', 'Hidratação no cabelo', 'Um filme sem culpa', 'Planejar a semana com calma', 'Preparar as marmitas', 'Separar roupas da semana', 'Preparar marmitas', 'Caminhada leve ao ar livre', 'Escrever 3 intenções para a semana', 'Dormir até 22h30']);
+    const DEMO_AG = new Set(['07:00 Café da manhã com calma', '12:30 Almoço com proteína', '15:00 Consulta médica', '18:00 Academia', '10:30 Reunião de equipe', '21:30 Ritual noturno', '09:00 Caminhada ao ar livre', '11:00 Mercado da semana', '16:00 Salão ou manicure', '20:00 Jantar com quem eu amo', '09:30 Café da manhã sem pressa', '12:00 Almoço em família', '17:00 Planejar a semana', '21:30 Dormir cedo']);
+    const velhas = new Set();
+    const OBJS = ['Emagrecer', 'Ganhar massa magra', 'Ter mais disposição', 'Organizar minha rotina', 'Cuidar da mente'];
+    const APS = ['Filhos', 'Relacionamento', 'Pais e família', 'Estilo e autoestima', 'Ansiedade', 'Sono', 'Trabalho', 'Alimentação emocional'];
+    [[], ...OBJS.map((o) => [o])].forEach((ob) => ['Academia', 'Em casa'].forEach((lc) => ['', 'x'].forEach((pf) => [[], APS].forEach((ap) =>
+      this.sugDias({ objetivos: ob, local: lc, apoio: ap, profissao: pf }).forEach((d) => ['prios', 'tasks', 'rits'].forEach((k) => d[k].forEach((x) => velhas.add(x.text))))))));
+    APS.forEach((a) => this.sugDias({ objetivos: OBJS, apoio: [a] }).forEach((d) => ['prios', 'tasks', 'rits'].forEach((k) => d[k].forEach((x) => velhas.add(x.text)))));
+    const novas = this.sugDias(av);
+    const days = (st.days || []).map((d, i) => {
+      const n = novas[i], o = Object.assign({}, d, { agenda: (d.agenda || []).filter((x) => !DEMO_AG.has(x.hora + ' ' + x.text)) });
+      ['prios', 'tasks', 'rits'].forEach((k) => {
+        const antes = d[k] || [];
+        const feitas = new Set(antes.filter((x) => x.done).map((x) => x.text));
+        const delas = antes.filter((x) => (x.text || '').trim() && !DEMO.has(x.text) && !velhas.has(x.text));
+        const sug = n[k].filter((x) => !delas.some((y) => y.text === x.text)).map((x) => Object.assign({}, x, { done: feitas.has(x.text) }));
+        o[k] = sug.concat(delas);
+      });
+      return o;
+    });
+    const agDatas = {};
+    Object.keys(st.agDatas || {}).forEach((k) => { agDatas[k] = (st.agDatas[k] || []).filter((x) => !DEMO_AG.has(x.hora + ' ' + x.text)); });
+    this.setState({ days, agDatas, semDemo: true });
   }
   componentDidUpdate(prevProps, prevState) {
     const el = this.scrollEl; if (!el) return;
@@ -251,7 +298,10 @@ class Component extends DCLogic {
         if (lembOn) { set({ lembretes: false, lembAviso: 'Lembretes desligados.' }); return; }
         if (!lembreteOk) { set({ lembAviso: 'Para receber avisos, instale a VERSA na tela inicial do celular e abra por lá.' }); return; }
         Notification.requestPermission().then((p) => {
-          if (p === 'granted') { set({ lembretes: true, lembAviso: 'Pronto! Vou te avisar 15 minutos antes de cada compromisso.' }); if (window.versaTestarLembrete) window.versaTestarLembrete(); }
+          if (p === 'granted') {
+            set({ lembretes: true, lembAviso: 'Pronto! Vou te avisar 15 minutos antes de cada compromisso.' }); if (window.versaTestarLembrete) window.versaTestarLembrete();
+            if (window.versaAtivarPush) window.versaAtivarPush().then((ok) => { if (ok) set({ lembAviso: 'Pronto! Vou te avisar 15 minutos antes de cada compromisso, mesmo com o app fechado.' }); });
+          }
           else set({ lembretes: false, lembAviso: 'O celular bloqueou os avisos. Libere em Ajustes, Notificações, VERSA.' });
         });
       }
@@ -705,7 +755,7 @@ class Component extends DCLogic {
       avLocais: chipsDe(['Academia', 'Em casa'], (x) => av.local === x, (x) => setAv({ local: x })),
       avNiveis: chipsDe(['Iniciante', 'Intermediária', 'Avançada'], (x) => av.nivel === x, (x) => setAv({ nivel: x })),
       avApoio: chipsDe(['Filhos', 'Relacionamento', 'Pais e família', 'Estilo e autoestima', 'Ansiedade', 'Sono', 'Trabalho', 'Alimentação emocional'], (x) => av.apoio.indexOf(x) >= 0, (x) => setAv({ apoio: toggleIn(this.state.av.apoio, x) })),
-      salvarAvaliacao: () => set({ avFeita: true, sub: null, tab: 'perfil' }),
+      salvarAvaliacao: () => { set({ avFeita: true, sub: null, tab: 'perfil' }); this.personalizar(this.state.av); },
       pensandoKicker: ap0 ? 'PENSANDO EM VOCÊ' : 'VAMOS NOS CONHECER?',
       pensandoTexto: ap0 ? apoioDica[ap0] : 'Faça sua avaliação inicial em 2 minutos. Assim eu entendo seus objetivos e onde você mais precisa de apoio.',
       pensandoBtn: ap0 ? 'Conversar sobre isso' : 'Fazer minha avaliação',

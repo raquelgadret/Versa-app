@@ -1,5 +1,5 @@
 /* VERSA · funciona sem internet depois do primeiro acesso */
-const VERSAO = 'versa-v8';
+const VERSAO = 'versa-v9';
 const ARQUIVOS = ['./', './index.html', './vendor/supabase.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon.png'];
 
 self.addEventListener('install', (e) => {
@@ -33,5 +33,14 @@ self.addEventListener('notificationclick', (e) => {
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
     for (const c of cs) { if ('focus' in c) return c.focus(); }
     return self.clients.openWindow('./');
+  }));
+});
+
+// Aviso que chega do servidor (lembretes com o app fechado)
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { titulo: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.titulo || 'VERSA', {
+    body: d.corpo || '', tag: d.tag || 'versa', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png'
   }));
 });

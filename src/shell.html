@@ -96,6 +96,8 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
 <script>
 (function () {
   var app = versaMount(VersaApp, document.getElementById('tpl'), document.getElementById('app'));
+  // Quem já usava: tira as sugestões de exemplo e coloca as dela
+  if (!app.state.semDemo) { try { app.personalizar(app.state.av); } catch (e) {} }
 
   /* Boas-vindas: nome e avaliação curta no primeiro acesso */
   var ov = document.getElementById('boasvindas'), form = document.getElementById('bvForm'), dots = document.getElementById('bvDots');
@@ -192,6 +194,7 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
     };
     if (resp.menstr) patch.ciclo = Object.assign({}, st.ciclo, { inicio: resp.menstr, hist: [] });
     app.setState(patch);
+    try { app.personalizar(patch.av); } catch (e) {}
     try { localStorage.setItem('versa:onboard', '1'); } catch (e) {}
     ov.hidden = true;
     setTimeout(mostrarInstalar, 1500);
@@ -216,6 +219,80 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
     if (!sb || !sessao) return;
     var agora = new Date().toISOString();
     sb.from('perfis').upsert({ id: sessao.user.id, email: sessao.user.email, nome: (o && o.av && o.av.nome) || null, dados: o || {}, atualizado_em: agora, ultimo_acesso: agora }).then(function () {}, function () {});
+    sincronizarLembretes(o);
+  }
+  /* ---------- Lembretes com o app fechado (aviso do servidor) ---------- */
+  var FN_PUSH = SB_URL + '/functions/v1/versa-lembretes';
+  function pushAtivo() { try { return !!sessao && localStorage.getItem('versa:push') === sessao.user.id; } catch (e) { return false; } }
+  window.versaPushAtivo = pushAtivo;
+  function b64uParaBytes(t) {
+    var b = (t + '===='.slice((t.length + 3) % 4 + 1)).replace(/-/g, '+').replace(/_/g, '/');
+    var r = atob(b), u = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) u[i] = r.charCodeAt(i); return u;
+  }
+  window.versaAtivarPush = function () {
+    if (!sb || !sessao || !('serviceWorker' in navigator) || !('PushManager' in window)) return Promise.resolve(false);
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return Promise.resolve(false);
+    var uid = sessao.user.id;
+    return navigator.serviceWorker.ready.then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (sub) {
+        if (sub) return sub;
+        return fetch(FN_PUSH).then(function (r) { return r.json(); }).then(function (j) {
+          if (!j || !j.publica) throw new Error('sem chave');
+          return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uParaBytes(j.publica) });
+        });
+      });
+    }).then(function (sub) {
+      var j = sub.toJSON();
+      return sb.from('push_inscricoes').upsert({ endpoint: j.endpoint, user_id: uid, p256dh: j.keys.p256dh, auth: j.keys.auth }).then(function (r) {
+        if (r.error) throw r.error;
+        try { if (localStorage.getItem('versa:push') !== uid) localStorage.removeItem('versa:lembSig'); localStorage.setItem('versa:push', uid); } catch (e) {}
+        sincronizarLembretes(lerLocal() || app.state);
+        return true;
+      });
+    }).catch(function () { return false; });
+  };
+  var lembOcupado = false, lembDepois = null;
+  function sincronizarLembretes(o) {
+    if (!sb || !pushAtivo() || !o) return;
+    if (lembOcupado) { lembDepois = o; return; }
+    var lista = [], agora = Date.now(), datas = o.agDatas || {}, dias = o.days || [];
+    if (o.lembretes) {
+      for (var i = 0; i < 21; i++) {
+        var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + i);
+        var k = chave(d), wd = (d.getDay() + 6) % 7;
+        var itens = Object.prototype.hasOwnProperty.call(datas, k) ? datas[k] : ((dias[wd] || {}).agenda || []);
+        (itens || []).forEach(function (x) {
+          if (!x || !x.hora || !(x.text || '').trim()) return;
+          var p = x.hora.split(':'); var t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), +p[0], +p[1]).getTime() - 15 * 60000;
+          if (t <= agora + 30000) return;
+          lista.push({ quando: new Date(t).toISOString(), titulo: 'Daqui a 15 min: ' + x.text.trim(), corpo: x.hora + ' · VERSA, sua agenda', tag: k + ' ' + x.hora + ' ' + x.text.trim() });
+        });
+      }
+    }
+    var sig = JSON.stringify(lista.map(function (x) { return x.quando + x.tag; }));
+    try { if (localStorage.getItem('versa:lembSig') === sig) return; } catch (e) {}
+    var uid = sessao.user.id;
+    lembOcupado = true;
+    var solta = function () { lembOcupado = false; if (lembDepois) { var n = lembDepois; lembDepois = null; sincronizarLembretes(n); } };
+    sb.from('lembretes').delete().eq('user_id', uid).eq('enviado', false).then(function (r) {
+      if (r.error) return solta();
+      var fim = function () { try { localStorage.setItem('versa:lembSig', sig); } catch (e) {} solta(); };
+      if (!lista.length) return fim();
+      sb.from('lembretes').insert(lista.map(function (x) { return Object.assign({ user_id: uid }, x); })).then(function (r2) { if (!r2.error) fim(); else solta(); }, solta);
+    }, solta);
+  }
+  function desligarPush() {
+    if (!sb || !sessao) return Promise.resolve();
+    var uid = sessao.user.id;
+    var ps = [sb.from('lembretes').delete().eq('user_id', uid).eq('enviado', false).then(function () {}, function () {})];
+    if ('serviceWorker' in navigator) ps.push(navigator.serviceWorker.getRegistration().then(function (reg) {
+      return reg && reg.pushManager && reg.pushManager.getSubscription().then(function (sub) {
+        if (!sub) return;
+        return sb.from('push_inscricoes').delete().eq('endpoint', sub.endpoint).then(function () { return sub.unsubscribe(); }, function () {});
+      });
+    }).catch(function () {}));
+    try { localStorage.removeItem('versa:push'); localStorage.removeItem('versa:lembSig'); } catch (e) {}
+    return Promise.all(ps);
   }
   var timerEnvio = null;
   window.versaOnSave = function (o) { if (!sessao) return; clearTimeout(timerEnvio); timerEnvio = setTimeout(function () { enviar(o); }, 2500); };
@@ -237,7 +314,7 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
     if (!sb) return;
     clearTimeout(timerEnvio); var local = lerLocal(); if (local) enviar(local);
     setTimeout(function () {
-      sb.auth.signOut().finally(function () {
+      desligarPush().then(function () { return sb.auth.signOut(); }).finally(function () {
         try { localStorage.removeItem(versaStoreKey); localStorage.removeItem('versa:onboard'); localStorage.removeItem('versa:avisados'); sessionStorage.removeItem('versa:sync'); } catch (e) {}
         location.reload();
       });
@@ -245,6 +322,7 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
   };
   function contaOk(sess) {
     sessao = sess; window.versaContaEmail = sess.user.email || ''; app.setState({});
+    setTimeout(function () { if (app.state.lembretes) window.versaAtivarPush(); }, 2500);
   }
   function contaEnviar() {
     if (!sb) { msgConta = 'Não consegui carregar o cadastro. Confira a internet e abra o app de novo.'; desenhar(); return; }
@@ -371,6 +449,7 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
   function verificarLembretes() {
     var st = app.state;
     if (!st.lembretes || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    if (pushAtivo()) return; // o servidor já manda o aviso, mesmo com o app fechado
     var agora = new Date(), k = chave(agora);
     var itens = (st.agDatas && st.agDatas[k]) || [];
     var env = enviados(), mudou = false;
