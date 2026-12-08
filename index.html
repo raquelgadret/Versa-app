@@ -1090,26 +1090,64 @@ class VersaApp extends DCLogic {
     }
   }
   resposta(texto, topic) {
-    const t = texto.toLowerCase();
-    const R = {
-      rel: 'Relacionamento mexe com a gente, né? Me conta com calma o que aconteceu. Uma dica que sempre ajuda: antes de responder no calor do momento, respire e fale sobre como você se sentiu, não sobre o que ele fez de errado. Estou do seu lado.',
-      look: 'Para um primeiro encontro, aposte em algo que você se sinta você mesma: um vestido midi ou uma calça de alfaiataria com uma blusa leve, um sapato confortável e um acessório que tenha a sua cara. Me conta onde vai ser que eu te ajudo a fechar o look!',
-      filhos: 'Ser mãe e dar conta de tudo é muita coisa, e você não precisa fazer sozinha. Me conta a idade deles e o que está pegando: rotina de sono, birra, escola ou falta de tempo para você? A gente pensa junta em algo prático.',
-      alim: 'Que tal uma salada morna de quinoa com legumes assados, frango desfiado e um fio de azeite? Leve, nutritiva e rápida. Lembrando: é uma sugestão de alimentação saudável, não uma dieta.',
-      treino: 'Seu treino de hoje já está na aba Treino, com cada exercício, séries e como fazer. E no final, 30 minutos de cardio. Bora?',
-      bem: 'Sinto muito que esteja assim. Respira comigo: inspire em 4 tempos, segure 4, solte em 6. Estou aqui, pode me contar o que está pesando hoje.',
-      org: 'Vamos simplificar: escolha 3 prioridades para hoje e deixe o resto para depois. Suas metas do dia estão na aba Minha rotina, e você pode editar do seu jeito.'
-    };
-    const porTopico = { 'Relacionamento': 'rel', 'Look e estilo': 'look', 'Filhos': 'filhos', 'Alimentação': 'alim', 'Treino': 'treino', 'Bem-estar': 'bem', 'Organização': 'org' };
-    if (/namor|marido|relacion|encontro com|crush|ciúme|ciume|briga|ex |casamento/.test(t)) return R.rel;
-    if (/look|roupa|vestir|usar no|cabelo|maquia|estilo/.test(t)) return R.look;
-    if (/filh|criança|crianca|bebê|bebe|mãe|mae|escola/.test(t)) return R.filhos;
-    if (porTopico[topic]) return R[porTopico[topic]];
-    if (/almo|jant|comer|aliment|receita|fome|lanche|caf[eé]|dieta/.test(t)) return R.alim;
-    if (/trein|exerc|academia|cardio|emagrec|peso/.test(t)) return R.treino;
-    if (/cansad|triste|ansio|estress|difícil|dificil|sozinha|chor/.test(t)) return R.bem;
-    if (/agenda|rotina|organiz|tempo|tarefa|correria/.test(t)) return R.org;
-    return 'Que bom ter você aqui. Pode falar comigo sobre qualquer coisa: rotina, alimentação, treino, relacionamento, look, filhos ou só desabafar. Por onde você quer começar?\n\n(Conversa demonstrativa: em breve vou responder de verdade.)';
+    const t = texto.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const tem = (re) => re.test(t);
+    const nota = '\n\n(Por enquanto eu respondo com sugestões prontas. Em breve vou conversar de verdade com você.)';
+    const fimAlim = ' Lembrando: é uma sugestão de alimentação saudável, não uma dieta.';
+    const R = [
+      // LOOK: trabalho primeiro, depois encontro, depois geral
+      [/(roupa|look|vestir|usar|produc|maquia|cabelo)/, /(reuniao|trabalho|entrevista|escritorio|emprego|apresentac|cliente|chefe|profission|empresa)/,
+        'Para uma reunião de trabalho e causar boa impressão: uma calça de alfaiataria ou saia midi em tom neutro (preto, bege, marinho ou vinho), camisa ou blusa de tecido leve e, se quiser mais autoridade, um blazer por cima. Sapato fechado e confortável (scarpin baixo, mocassim ou sapatilha), poucos acessórios e maquiagem leve. Cabelo arrumado e simples. O segredo é você se sentir confiante: escolha a peça em que você se acha mais elegante e monte o resto em volta dela.'],
+      [/(roupa|look|vestir|usar|produc|maquia|cabelo)/, /(encontro|date|crush|jantar romant|sair com ele|sair com ela)/,
+        'Para um primeiro encontro, aposte em algo em que você se sinta você mesma: um vestido midi ou uma calça de alfaiataria com uma blusa leve, um sapato confortável e um acessório que tenha a sua cara. Me conta onde vai ser que eu te ajudo a fechar o look!'],
+      [/(festa|casamento|formatura|aniversario|balada|evento)/, /(roupa|look|vestir|usar)/,
+        'Para festa, pense primeiro no horário e no local: de dia, tecidos leves e cores claras ou estampas delicadas; à noite, tons mais fechados, um brilho discreto ou um vestido elegante. Escolha um ponto de destaque (o sapato, o brinco ou a cor) e deixe o resto mais simples.'],
+      [/(roupa|look|vestir|estilo|o que usar)/, null,
+        'Me conta para qual ocasião é (trabalho, encontro, festa, dia a dia, academia) e como você quer se sentir, que eu te ajudo a montar o look.'],
+      // ALIMENTAÇÃO específica
+      [/(ovo|ovos)/, /(nao (estou )?cons[ei]g|nao gosto|nao como|enjo|nao desce|dificuldade|nao quero|alternativa|substitu|trocar|sem ovo|enjoei)/,
+        'Tudo bem não comer ovo! No café da manhã, você pode trocar por outras fontes de proteína: iogurte natural com fruta e aveia, pão integral com queijo branco ou ricota, tapioca com frango desfiado ou queijo, vitamina de leite com banana e aveia, ou uma fatia de peito de peru com queijo. Se o problema for enjoo de manhã, comece por algo leve, como fruta com iogurte.' + fimAlim],
+      [/(cafe da manha|cafe-da-manha|desjejum|de manha)/, null,
+        'Ideias de café da manhã simples: pão integral com queijo branco e uma fruta; iogurte natural com aveia e banana; tapioca com queijo ou frango; ou ovos mexidos com uma fatia de pão. Inclua sempre uma proteína para ficar saciada até o almoço.' + fimAlim],
+      [/(lanche|da tarde|beliscar|entre as refeic)/, null,
+        'Lanches práticos: uma fruta com um punhado de castanhas, iogurte natural, sanduíche de pão integral com queijo branco, ou palitos de cenoura com pasta de grão-de-bico.' + fimAlim],
+      [/(pre[- ]?treino|antes do treino|antes da academia)/, null,
+        'Antes do treino, de 30 a 60 minutos antes: banana com aveia, pão integral com uma fonte de proteína, ou iogurte com fruta. Algo leve que dê energia sem pesar.' + fimAlim],
+      [/(jantar|janta|a noite comer)/, null,
+        'Para o jantar, algo leve: omelete ou frango grelhado com salada e legumes, sopa de legumes com frango desfiado, ou uma salada morna com proteína.' + fimAlim],
+      [/(almoco|almocar|marmita)/, null,
+        'Um prato equilibrado para o almoço: metade do prato com salada e legumes, um quarto com proteína (frango, carne magra, peixe ou ovo) e um quarto com arroz, batata ou mandioca. Feijão entra junto!' + fimAlim],
+      [/(fome|ansiedade de comer|compulsao|doce|chocolate|beliscando)/, null,
+        'Vontade de comer fora de hora acontece com todo mundo. Primeiro, beba um copo de água e espere 10 minutos. Se a fome continuar, escolha algo com proteína (iogurte, queijo, castanhas). E se for ansiedade, me conta o que está pesando, que a gente conversa.' + fimAlim],
+      [/(comer|comida|aliment|receita|refeic|dieta|kcal|caloria)/, null,
+        'Me conta um pouco mais: é para qual refeição e o que você tem em casa ou gosta de comer? Assim eu te dou uma sugestão que faça sentido para você.' + fimAlim],
+      // TREINO
+      [/(15 minutos|pouco tempo|sem tempo).*(trein|exerc)|(trein|exerc).*(15 minutos|pouco tempo|sem tempo)/, null,
+        'Com pouco tempo, faça um circuito de 15 minutos: 40 segundos de agachamento, 40 de flexão (pode ser com o joelho no chão), 40 de afundo, 40 de prancha, com 20 de descanso. Repita 3 vezes. Feito é melhor que perfeito!'],
+      [/(dor|lesao|machuc)/, /(trein|exerc|academia|joelho|costas|ombro)/,
+        'Se está com dor, não force. Faça só o que não dói, prefira alongamento ou caminhada leve e, se a dor continuar, procure um médico ou fisioterapeuta antes de voltar a treinar pesado.'],
+      [/(trein|exerc|academia|cardio|musculac|agachamento)/, null,
+        'Seu treino de hoje está na aba Treino, com cada exercício, séries e como fazer. E no final, 30 minutos de cardio. Se quiser trocar algum exercício, é só editar lá do seu jeito.'],
+      [/(emagrec|perder peso|balanca|engord)/, null,
+        'Emagrecer com saúde é constância, não perfeição: comida de verdade na maior parte do tempo, treino algumas vezes por semana, água e sono. Comemore cada pequena vitória, porque a balança é só um dos sinais.'],
+      // VIDA
+      [/(filh|crianca|bebe|maternidade|escola)/, null,
+        'Ser mãe e dar conta de tudo é muita coisa, e você não precisa fazer sozinha. Me conta a idade deles e o que está pegando: rotina de sono, birra, escola ou falta de tempo para você? A gente pensa junta em algo prático.'],
+      [/(namor|marido|relacion|crush|ciume|briga|casamento|esposo|companheiro)/, null,
+        'Relacionamento mexe com a gente, né? Me conta com calma o que aconteceu. Uma dica que sempre ajuda: antes de responder no calor do momento, respire e fale sobre como você se sentiu, não sobre o que a outra pessoa fez de errado. Estou do seu lado.'],
+      [/(dormir|sono|insonia)/, null,
+        'Para dormir melhor: desligue as telas 30 minutos antes, deixe o quarto escuro e fresco, tome um chá calmante e tente deitar sempre no mesmo horário. Se a cabeça não para, escreva no papel o que está te preocupando.'],
+      [/(cansad|triste|ansios|estress|dificil|sozinha|chor|desanim|mal hoje)/, null,
+        'Sinto muito que esteja assim. Respira comigo: inspire em 4 tempos, segure 4, solte em 6. Estou aqui, pode me contar o que está pesando hoje.'],
+      [/(agenda|rotina|organiz|tarefa|correria|sem tempo)/, null,
+        'Vamos simplificar: escolha 3 prioridades para hoje e deixe o resto para depois. Suas metas do dia estão na aba Minha rotina, e você pode editar do seu jeito.'],
+      [/(motiva|desistir|forca|animo)/, null,
+        'Você não precisa ser perfeita, só precisa continuar. Olha quanto caminho você já fez até aqui! Hoje, escolha uma coisa pequena para cuidar de você, e isso já é vitória.']
+    ];
+    for (const r of R) if (tem(r[0]) && (!r[1] || tem(r[1]))) return r[2] + nota;
+    const porTopico = { 'Relacionamento': 'namor', 'Look e estilo': 'roupa', 'Filhos': 'filh', 'Alimentação': 'comer', 'Treino': 'trein', 'Bem-estar': 'mal hoje', 'Organização': 'agenda' };
+    if (porTopico[topic]) for (const r of R) if (!r[1] && r[0].test(porTopico[topic])) return r[2] + nota;
+    return 'Que bom ter você aqui. Pode falar comigo sobre qualquer coisa: rotina, alimentação, treino, relacionamento, look, filhos ou só desabafar. Me conta um pouco mais para eu te ajudar melhor.' + nota;
   }
   enviarTexto(txt) {
     const texto = (txt || '').trim(); if (!texto || this.state.typing) return;
