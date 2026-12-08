@@ -47,6 +47,11 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
 .vw-back{flex:0 0 auto;border:1.5px solid #E2CFC6;background:transparent;color:#6B2737;border-radius:26px;min-height:52px;padding:0 18px;font-size:15px}
 .vw-skip{display:block;margin:10px auto 0;border:0;background:transparent;color:#75585D;font-size:14px;min-height:40px;text-decoration:underline}
 .vw-card input[type=date]{min-height:50px}
+.vw-card input+input,.vw-card input+label{margin-top:10px}
+.vw-ok{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:13px;line-height:1.45;color:#4A2A31;text-align:left}
+.vw-ok input{width:22px;height:22px;flex-shrink:0;margin:1px 0 0;accent-color:#6B2737}
+.vw-link{display:block;margin:12px auto 0;border:0;background:transparent;color:#6B2737;font-size:14px;min-height:40px;text-decoration:underline}
+.vw-msg{margin:10px 0 0;font-size:13.5px;line-height:1.45;color:#84394A}
 .vw-sheet{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:center;padding:0 12px calc(12px + env(safe-area-inset-bottom));pointer-events:none;font-family:Inter,system-ui,sans-serif}
 .vw-sheet[hidden]{display:none}
 .vw-sheet-in{pointer-events:auto;width:100%;max-width:496px;background:#6B2737;color:#FFF7F4;border-radius:26px;padding:18px 18px 16px;box-shadow:0 12px 40px rgba(46,27,32,.25);box-sizing:border-box}
@@ -67,7 +72,7 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
   <div class="vw-top"><div class="vw-logo">VERSA</div><div class="vw-slogan">Sua evolução. Seu ritmo.</div></div>
   <div class="vw-dots" id="bvDots" aria-hidden="true"></div>
   <form class="vw-card" id="bvForm" novalidate></form>
-  <div class="vw-note" id="bvNote">Versão de teste gratuita. Seus dados ficam guardados só neste celular.</div>
+  <div class="vw-note" id="bvNote">Versão de teste gratuita.</div>
 </div>
 
 <div class="vw-sheet" id="instalar" hidden>
@@ -81,6 +86,7 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
   </div>
 </div>
 
+<script src="vendor/supabase.js"></script>
 <script>
 /*RUNTIME*/
 </script>
@@ -97,7 +103,8 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
   function precisaAvaliar() { try { return !app.state.avFeita && !localStorage.getItem('versa:onboard'); } catch (e) { return !app.state.avFeita; } }
   var pad2 = function (n) { return String(n).padStart(2, '0'); };
   var hojeK = (function () { var d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); })();
-  var resp = { nome: '', objetivos: [], local: '', nivel: '', profissao: '', apoio: [], menstr: '' };
+  var resp = { nome: '', email: '', senha: '', aceite: false, objetivos: [], local: '', nivel: '', profissao: '', apoio: [], menstr: '' };
+  var modo = 'criar', msgConta = '', enviando = false, temLocal = false;
   var esc = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   function chips(campo, ops, multi) {
     return '<div class="vw-chips">' + ops.map(function (o) {
@@ -106,8 +113,30 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
     }).join('') + '</div>';
   }
   var PASSOS = [
-    { id: 'nome', html: function () { return '<h1>Que bom ter você aqui.</h1><p>Eu sou a VERSA, sua companheira de rotina, alimentação, treino e autocuidado. Como você gosta de ser chamada?</p><label for="bvNome" style="position:absolute;left:-9999px">Seu nome</label><input id="bvNome" autocomplete="given-name" placeholder="Seu nome" maxlength="60" value="' + esc(resp.nome) + '">'; },
-      ok: function () { return !!resp.nome.trim(); }, btn: 'Começar' },
+    { id: 'conta', html: function () {
+        var m = modo;
+        if (m === 'nova') return '<h1>Crie uma nova senha</h1><p>Digite a nova senha da sua conta VERSA.</p><input id="bvSenha" type="password" autocomplete="new-password" placeholder="Nova senha (mínimo 6 letras ou números)" value="' + esc(resp.senha) + '"><p class="vw-msg" id="bvMsg">' + esc(msgConta) + '</p>';
+        if (m === 'entrar') return '<h1>Bem-vinda de volta!</h1><p>Entre com o e-mail e a senha da sua conta.</p><input id="bvEmail" type="email" autocomplete="email" inputmode="email" placeholder="Seu e-mail" value="' + esc(resp.email) + '"><input id="bvSenha" type="password" autocomplete="current-password" placeholder="Sua senha" value="' + esc(resp.senha) + '"><p class="vw-msg" id="bvMsg">' + esc(msgConta) + '</p>';
+        return '<h1>' + (temLocal ? 'Guarde seus dados com segurança' : 'Que bom ter você aqui.') + '</h1><p>' + (temLocal ? 'Crie sua conta para a VERSA guardar tudo o que você já fez, mesmo se trocar de celular.' : 'Eu sou a VERSA, sua companheira de rotina, alimentação, treino e autocuidado. Crie sua conta para começar.') + '</p>' +
+          '<input id="bvNome" autocomplete="given-name" placeholder="Como você gosta de ser chamada?" maxlength="60" value="' + esc(resp.nome) + '">' +
+          '<input id="bvEmail" type="email" autocomplete="email" inputmode="email" placeholder="Seu e-mail" value="' + esc(resp.email) + '">' +
+          '<input id="bvSenha" type="password" autocomplete="new-password" placeholder="Crie uma senha (mínimo 6)" value="' + esc(resp.senha) + '">' +
+          '<label class="vw-ok"><input type="checkbox" id="bvAceite"' + (resp.aceite ? ' checked' : '') + '><span>Concordo que a VERSA guarde meus dados, inclusive informações de saúde como ciclo, humor e treinos, só para me acompanhar. Posso pedir para apagar quando quiser.</span></label>' +
+          '<p class="vw-msg" id="bvMsg">' + esc(msgConta) + '</p>';
+      },
+      ok: function () {
+        if (enviando) return false;
+        var emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(resp.email.trim());
+        if (modo === 'nova') return resp.senha.length >= 6;
+        if (modo === 'entrar') return emailOk && resp.senha.length >= 1;
+        return !!resp.nome.trim() && emailOk && resp.senha.length >= 6 && resp.aceite;
+      },
+      btnTxt: function () { return enviando ? 'Aguarde...' : modo === 'nova' ? 'Salvar nova senha' : modo === 'entrar' ? 'Entrar' : 'Criar minha conta'; },
+      extra: function () {
+        if (modo === 'nova') return '';
+        if (modo === 'entrar') return '<button type="button" class="vw-link" id="bvEsqueci">Esqueci minha senha</button><button type="button" class="vw-link" id="bvModo" data-m="criar">Ainda não tenho conta</button>';
+        return '<button type="button" class="vw-link" id="bvModo" data-m="entrar">Já tenho conta: entrar</button>';
+      } },
     { id: 'obj', html: function () { return '<h1>Prazer, ' + esc(resp.nome.trim().split(/\s+/)[0]) + '!</h1><p>Vou te fazer 4 perguntinhas rápidas para deixar a VERSA com a sua cara.</p><div class="vw-q">O que você quer conquistar?</div>' + chips('objetivos', ['Emagrecer', 'Ganhar massa magra', 'Ter mais disposição', 'Organizar minha rotina', 'Cuidar da mente'], true); },
       ok: function () { return resp.objetivos.length > 0; }, btn: 'Continuar' },
     { id: 'treino', html: function () { return '<h1>Sobre o seu treino</h1><div class="vw-q">Onde você treina?</div>' + chips('local', ['Academia', 'Em casa'], false) + '<div class="vw-q">Como você se considera?</div>' + chips('nivel', ['Iniciante', 'Intermediária', 'Avançada'], false); },
@@ -122,18 +151,21 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
     var P = PASSOS[passo];
     dots.innerHTML = PASSOS.map(function (_, i) { return '<span class="' + (i === passo ? 'on' : '') + '"></span>'; }).join('');
     form.innerHTML = P.html() + '<div class="vw-row2">' + (passo > 0 ? '<button type="button" class="vw-back" id="bvVoltar">Voltar</button>' : '') +
-      '<button class="vw-btn" id="bvBtn"' + (P.ok() ? '' : ' disabled') + '>' + P.btn + '</button></div>' +
+      '<button class="vw-btn" id="bvBtn"' + (P.ok() ? '' : ' disabled') + '>' + (P.btnTxt ? P.btnTxt() : P.btn) + '</button></div>' + (P.extra ? P.extra() : '') +
       (P.pular ? '<button type="button" class="vw-skip" id="bvPular">' + P.pular + '</button>' : '');
     document.getElementById('bvNote').hidden = passo > 0;
-    var f = form.querySelector('input'); if (f && passo === 0) setTimeout(function () { f.focus(); }, 300);
   }
   function atualizaBtn() { var b = document.getElementById('bvBtn'); if (b) b.disabled = !PASSOS[passo].ok(); }
   form.addEventListener('input', function (e) {
     if (e.target.id === 'bvNome') resp.nome = e.target.value;
+    if (e.target.id === 'bvEmail') resp.email = e.target.value;
+    if (e.target.id === 'bvSenha') resp.senha = e.target.value;
+    if (e.target.id === 'bvAceite') resp.aceite = e.target.checked;
     if (e.target.id === 'bvProf') resp.profissao = e.target.value;
     if (e.target.id === 'bvMen') resp.menstr = e.target.value;
     atualizaBtn();
   });
+  form.addEventListener('change', function (e) { if (e.target.id === 'bvAceite') { resp.aceite = e.target.checked; atualizaBtn(); } });
   form.addEventListener('click', function (e) {
     var c = e.target.closest('.vw-chip');
     if (c) {
@@ -143,16 +175,14 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
       atualizaBtn(); return;
     }
     if (e.target.id === 'bvVoltar') { passo--; desenhar(); }
+    if (e.target.id === 'bvModo') { modo = e.target.getAttribute('data-m'); msgConta = ''; desenhar(); }
+    if (e.target.id === 'bvEsqueci') esqueci();
     if (e.target.id === 'bvPular') { resp.menstr = ''; concluir(); }
   });
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     if (!PASSOS[passo].ok()) return;
-    if (passo === 0) {
-      var nome = resp.nome.trim(), primeiro = nome.split(/\s+/)[0];
-      if (precisaNome()) app.setState({ av: Object.assign({}, app.state.av, { nome: nome }), inicio: Date.now(),
-        msgs: [{ from: 'v', text: 'Oi, ' + primeiro + '! Eu sou a VERSA. Como posso cuidar de você hoje?' }] });
-    }
+    if (passo === 0) { contaEnviar(); return; }
     if (passo < PASSOS.length - 1) { passo++; desenhar(); } else concluir();
   });
   function concluir() {
@@ -166,11 +196,129 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
     ov.hidden = true;
     setTimeout(mostrarInstalar, 1500);
   }
-  if (precisaNome() || precisaAvaliar()) {
-    if (!precisaNome()) { resp.nome = app.state.av.nome; passo = 1; }
+  /* ---------- Conta (Supabase): cadastro, login e cópia na nuvem ---------- */
+  var SB_URL = 'https://fycvdrpvwgnbueavkjzc.supabase.co', SB_KEY = 'sb_publishable_UHD3wfuI86wo0s4eL1v1_A_uJJFRoqw';
+  var sb = null, sessao = null;
+  try { if (window.supabase && window.supabase.createClient) sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }); } catch (e) { sb = null; }
+  window.versaContaEmail = '';
+  function erroPt(err) {
+    var m = (err && (err.message || err.error_description)) || '';
+    if (/fetch|network|Failed/i.test(m)) return 'Sem conexão com a internet. Confira e tente de novo.';
+    if (/already registered|already exists/i.test(m)) return 'Esse e-mail já tem conta. Toque em "Já tenho conta: entrar".';
+    if (/Invalid login/i.test(m)) return 'E-mail ou senha não conferem.';
+    if (/Email not confirmed/i.test(m)) return 'Confirme seu e-mail pelo link que enviamos e depois entre.';
+    if (/rate limit|security purposes/i.test(m)) return 'Muitas tentativas seguidas. Espere um minutinho e tente de novo.';
+    if (/Password should/i.test(m)) return 'A senha precisa ter pelo menos 6 letras ou números.';
+    return 'Não deu certo agora. Tente de novo em instantes.' + (m ? ' (' + m + ')' : '');
+  }
+  function lerLocal() { try { return JSON.parse(localStorage.getItem(versaStoreKey) || 'null'); } catch (e) { return null; } }
+  function enviar(o) {
+    if (!sb || !sessao) return;
+    var agora = new Date().toISOString();
+    sb.from('perfis').upsert({ id: sessao.user.id, email: sessao.user.email, nome: (o && o.av && o.av.nome) || null, dados: o || {}, atualizado_em: agora, ultimo_acesso: agora }).then(function () {}, function () {});
+  }
+  var timerEnvio = null;
+  window.versaOnSave = function (o) { if (!sessao) return; clearTimeout(timerEnvio); timerEnvio = setTimeout(function () { enviar(o); }, 2500); };
+  function aplicarRemoto(rd) {
+    try { localStorage.setItem(versaStoreKey, JSON.stringify(rd)); localStorage.setItem('versa:onboard', '1'); sessionStorage.setItem('versa:sync', '1'); } catch (e) {}
+    location.reload();
+  }
+  function sincronizarAoAbrir() {
+    sb.from('perfis').select('dados').eq('id', sessao.user.id).maybeSingle().then(function (r) {
+      if (r.error) return;
+      var rd = r.data && r.data.dados, local = lerLocal();
+      var jaSync = false; try { jaSync = !!sessionStorage.getItem('versa:sync'); } catch (e) {}
+      if (rd && rd.__ts && rd.av && rd.av.nome && (!local || !local.__ts || rd.__ts > local.__ts + 1000) && !jaSync) { aplicarRemoto(rd); return; }
+      if (local) enviar(local);
+      sb.from('perfis').update({ ultimo_acesso: new Date().toISOString() }).eq('id', sessao.user.id).then(function () {}, function () {});
+    }, function () {});
+  }
+  window.versaSair = function () {
+    if (!sb) return;
+    clearTimeout(timerEnvio); var local = lerLocal(); if (local) enviar(local);
+    setTimeout(function () {
+      sb.auth.signOut().finally(function () {
+        try { localStorage.removeItem(versaStoreKey); localStorage.removeItem('versa:onboard'); localStorage.removeItem('versa:avisados'); sessionStorage.removeItem('versa:sync'); } catch (e) {}
+        location.reload();
+      });
+    }, 800);
+  };
+  function contaOk(sess) {
+    sessao = sess; window.versaContaEmail = sess.user.email || ''; app.setState({});
+  }
+  function contaEnviar() {
+    if (!sb) { msgConta = 'Não consegui carregar o cadastro. Confira a internet e abra o app de novo.'; desenhar(); return; }
+    enviando = true; msgConta = ''; desenhar();
+    var fim = function (msg) { enviando = false; msgConta = msg || ''; desenhar(); };
+    var email = resp.email.trim().toLowerCase();
+    if (modo === 'nova') {
+      sb.auth.updateUser({ password: resp.senha }).then(function (r) {
+        if (r.error) return fim(erroPt(r.error));
+        enviando = false; modo = 'criar'; resp.senha = '';
+        if (r.data && r.data.user) { sb.auth.getSession().then(function (g) { if (g.data.session) contaOk(g.data.session); }); }
+        ov.hidden = true;
+      }, function (e) { fim(erroPt(e)); });
+      return;
+    }
+    if (modo === 'entrar') {
+      sb.auth.signInWithPassword({ email: email, password: resp.senha }).then(function (r) {
+        if (r.error) return fim(erroPt(r.error));
+        contaOk(r.data.session); resp.senha = '';
+        sb.from('perfis').select('dados, nome').eq('id', r.data.user.id).maybeSingle().then(function (q) {
+          var rd = q.data && q.data.dados;
+          if (rd && rd.av && rd.av.nome) { aplicarRemoto(rd); return; }
+          var nome = (q.data && q.data.nome) || (r.data.user.user_metadata || {}).nome || (app.state.av || {}).nome || '';
+          if (nome && precisaNome()) app.setState({ av: Object.assign({}, app.state.av, { nome: nome }), inicio: Date.now(), msgs: [{ from: 'v', text: 'Oi, ' + nome.split(/\s+/)[0] + '! Eu sou a VERSA. Como posso cuidar de você hoje?' }] });
+          resp.nome = nome; enviando = false; seguirDepoisDaConta();
+        }, function () { enviando = false; seguirDepoisDaConta(); });
+      }, function (e) { fim(erroPt(e)); });
+      return;
+    }
+    var nome = resp.nome.trim();
+    sb.auth.signUp({ email: email, password: resp.senha, options: { data: { nome: nome }, emailRedirectTo: location.origin + location.pathname } }).then(function (r) {
+      if (r.error) return fim(erroPt(r.error));
+      if (!r.data.session) return fim('Quase lá! Enviamos um link para ' + email + '. Abra o e-mail, toque no link e depois volte aqui e entre.');
+      contaOk(r.data.session); resp.senha = '';
+      var primeiro = nome.split(/\s+/)[0];
+      if (precisaNome() || !temLocal) app.setState({ av: Object.assign({}, app.state.av, { nome: nome }), inicio: Date.now(), msgs: [{ from: 'v', text: 'Oi, ' + primeiro + '! Eu sou a VERSA. Como posso cuidar de você hoje?' }] });
+      else app.setState({ av: Object.assign({}, app.state.av, { nome: nome }) });
+      var agora = new Date().toISOString();
+      sb.from('perfis').upsert({ id: r.data.user.id, email: email, nome: nome, consentimento_em: agora, ultimo_acesso: agora }).then(function () { enviar(lerLocal()); }, function () {});
+      enviando = false; seguirDepoisDaConta();
+    }, function (e) { fim(erroPt(e)); });
+  }
+  function seguirDepoisDaConta() {
+    if (app.state.avFeita) { try { localStorage.setItem('versa:onboard', '1'); } catch (e) {} ov.hidden = true; setTimeout(mostrarInstalar, 1500); return; }
     var avA = app.state.av || {};
     if (avA.local) resp.local = avA.local; if (avA.nivel) resp.nivel = avA.nivel;
-    ov.hidden = false; desenhar();
+    passo = 1; desenhar();
+  }
+  function esqueci() {
+    var email = resp.email.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msgConta = 'Escreva seu e-mail acima e toque de novo em "Esqueci minha senha".'; desenhar(); return; }
+    sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }).then(function (r) {
+      msgConta = r.error ? erroPt(r.error) : 'Enviamos um link para ' + email + '. Abra pelo celular para criar uma nova senha.'; desenhar();
+    }, function (e) { msgConta = erroPt(e); desenhar(); });
+  }
+  function abrirConta(m) {
+    temLocal = !precisaNome();
+    if (temLocal) resp.nome = app.state.av.nome;
+    modo = m || 'criar'; passo = 0; ov.hidden = false; desenhar();
+  }
+  if (sb) {
+    sb.auth.onAuthStateChange(function (ev, sess) {
+      if (ev === 'PASSWORD_RECOVERY') { sessao = sess; abrirConta('nova'); }
+    });
+    sb.auth.getSession().then(function (g) {
+      var sess = g.data && g.data.session;
+      if (sess) {
+        contaOk(sess); sincronizarAoAbrir();
+        if (ov.hidden && (precisaNome() || precisaAvaliar())) { resp.nome = (app.state.av || {}).nome || ''; seguirDepoisDaConta(); }
+      } else if (ov.hidden) abrirConta('criar');
+    }, function () { if (precisaNome()) abrirConta('criar'); });
+  } else if (precisaNome() || precisaAvaliar()) {
+    // sem o cadastro carregado (sem internet no primeiro acesso): segue só no aparelho
+    abrirConta('criar');
   }
 
   /* Convite para instalar com ícone na tela inicial */

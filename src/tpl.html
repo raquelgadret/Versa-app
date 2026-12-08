@@ -381,6 +381,16 @@ textarea:focus,input:focus{outline:2px solid #84394A;outline-offset:1px}
 </sc-for>
 </div>
 </div>
+<sc-if value="{{ temConta }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px 24px 28px">
+<div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 22px; padding: 16px 18px">
+<div style="font-size: 12px; color: #75585D">Conta</div>
+<div style="font-size: 15px; font-weight: 500; margin-top: 2px; word-break: break-all">{{ contaEmail }}</div>
+<div style="font-size: 12.5px; color: #75585D; margin-top: 6px; line-height: 1.45">Seus dados ficam guardados com segurança na sua conta. Para apagar a conta, fale com a equipe VERSA.</div>
+<button onClick="{{ sairConta }}" style="margin-top: 12px; border: 1.5px solid #6B2737; background: transparent; color: #6B2737; border-radius: 20px; min-height: 42px; padding: 0 18px; font-size: 14px; font-weight: 500">Sair da conta</button>
+</div>
+</div>
+</sc-if>
 </sc-if>
 
 <!-- ============ SUBTELAS ============ -->

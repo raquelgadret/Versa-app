@@ -35,14 +35,16 @@
     m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
     return dayKey(m);
   }
-  function save(state) {
+  function save(state, bump) {
     try {
-      var o = {};
+      var o = {}, prevTs = 0;
+      try { prevTs = (JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}).__ts || 0; } catch (e2) {}
       Object.keys(state).forEach(function (k) { if (TRANSIENT.indexOf(k) < 0) o[k] = state[k]; });
       if (o.msgs && o.msgs.length > 120) o.msgs = o.msgs.slice(-120);
       var now = new Date();
-      o.__dia = dayKey(now); o.__semana = weekKey(now);
+      o.__dia = dayKey(now); o.__semana = weekKey(now); o.__ts = bump === false ? prevTs : Date.now();
       localStorage.setItem(STORE_KEY, JSON.stringify(o));
+      if (bump !== false && window.versaOnSave) window.versaOnSave(o);
     } catch (e) { /* armazenamento cheio ou bloqueado */ }
   }
   function load(initial) {
@@ -65,10 +67,11 @@
       });
       st.exDone = {};
     }
-    delete st.__dia; delete st.__semana;
+    delete st.__dia; delete st.__semana; delete st.__ts;
     return st;
   }
   window.versaLoad = load;
+  window.versaStoreKey = STORE_KEY;
   window.versaReset = function () { try { localStorage.removeItem(STORE_KEY); } catch (e) {} location.reload(); };
 
   /* ---------- modelo de telas ---------- */
@@ -200,7 +203,7 @@
     delegate('input', 'data-on-change');
     delegate('keydown', 'data-on-keydown');
     render(comp);
-    save(comp.state);
+    save(comp.state, false);
     window.versaApp = comp;
     return comp;
   };

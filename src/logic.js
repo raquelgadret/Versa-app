@@ -164,7 +164,8 @@ class Component extends DCLogic {
     return Object.assign({}, c, a, {
       agCalHome: a.agCal.map((cc) => cc.vazio ? cc : Object.assign({}, cc, { pick: () => { cc.pick(); set({ tab: 'rotina', sub: null }); } })),
       resumoDia, atalhos, dataHoje: SEM[wd] + ', ' + now.getDate() + ' de ' + MES[now.getMonth()],
-      isEncerrar: s.sub === 'encerrar'
+      isEncerrar: s.sub === 'encerrar',
+      temConta: !!window.versaContaEmail, contaEmail: window.versaContaEmail || '', sairConta: () => { if (window.versaSair) window.versaSair(); }
     });
   }
   agendaVals(s, set) {
