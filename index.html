@@ -1135,7 +1135,7 @@ class VersaApp extends DCLogic {
     const exDone = {};
     for (let i = 0; i < 0; i++) for (let j = 0; j < 7; j++) if (i % 2 === 0 || j < 4) exDone[i + '-' + j] = true;
     this.state = {
-      ciclo: { inicio: null, duracao: 28, menstr: 5, hist: [] }, cicloSetup: { data: '', duracao: 28, menstr: 5 }, cicloEditando: false, cicloMes: 0, agDatas: {}, agSel: null, agMes: 0, lembretes: false, lembAviso: '',
+      ciclo: { inicio: null, duracao: 28, menstr: 5, hist: [] }, cicloSetup: { data: '', duracao: 28, menstr: 5 }, cicloEditando: false, cicloMes: 0, agDatas: {}, agSel: null, agMes: 0, lembretes: true, lembAviso: '',
       tab: 'inicio', sub: null, mood: null, closed: false, gratidao: '', ciAgenda: null,
       d: hojeIdx, days: days, edit: {}, semSel: hojeIdx,
       inicio: Date.now(), av: { nome: '', idade: '', profissao: '', objetivos: ['Emagrecer'], local: 'Academia', nivel: 'Iniciante', apoio: [], conte: '' }, avFeita: false,
@@ -1902,6 +1902,26 @@ class VersaApp extends DCLogic {
   var app = versaMount(VersaApp, document.getElementById('tpl'), document.getElementById('app'));
   // Quem já usava: tira as sugestões de exemplo e coloca as dela
   if (!app.state.semDemo) { try { app.personalizar(app.state.av); } catch (e) {} }
+  // Lembretes sempre ligados: liga uma vez para todas e pede a permissão no primeiro toque
+  if (!app.state.lembAuto) app.setState({ lembretes: true, lembAuto: true });
+  function instalado() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+  window.versaPedirAvisos = function () {
+    if (typeof Notification === 'undefined' || Notification.permission !== 'default' || !instalado()) return;
+    try {
+      Notification.requestPermission().then(function (p) {
+        if (p !== 'granted') return;
+        app.setState({ lembretes: true });
+        if (window.versaTestarLembrete) window.versaTestarLembrete();
+        if (window.versaAtivarPush) window.versaAtivarPush();
+      });
+    } catch (e) {}
+  };
+  document.addEventListener('click', function primeiroToque() {
+    if (typeof Notification !== 'undefined' && Notification.permission !== 'default') { document.removeEventListener('click', primeiroToque, true); return; }
+    if (precisaAvaliar && precisaAvaliar()) return; // espera terminar o primeiro acesso
+    document.removeEventListener('click', primeiroToque, true);
+    window.versaPedirAvisos();
+  }, true);
 
   /* Boas-vindas: nome e avaliação curta no primeiro acesso */
   var ov = document.getElementById('boasvindas'), form = document.getElementById('bvForm'), dots = document.getElementById('bvDots');
@@ -1999,6 +2019,7 @@ class VersaApp extends DCLogic {
     if (resp.menstr) patch.ciclo = Object.assign({}, st.ciclo, { inicio: resp.menstr, hist: [] });
     app.setState(patch);
     try { app.personalizar(patch.av); } catch (e) {}
+    if (window.versaPedirAvisos) window.versaPedirAvisos();
     try { localStorage.setItem('versa:onboard', '1'); } catch (e) {}
     ov.hidden = true;
     setTimeout(mostrarInstalar, 1500);

@@ -20,7 +20,7 @@ class Component extends DCLogic {
     const exDone = {};
     for (let i = 0; i < hojeIdx && i < 5; i++) for (let j = 0; j < 7; j++) if (i % 2 === 0 || j < 4) exDone[i + '-' + j] = true;
     this.state = {
-      ciclo: { inicio: null, duracao: 28, menstr: 5, hist: [] }, cicloSetup: { data: '', duracao: 28, menstr: 5 }, cicloEditando: false, cicloMes: 0, agDatas: {}, agSel: null, agMes: 0, lembretes: false, lembAviso: '',
+      ciclo: { inicio: null, duracao: 28, menstr: 5, hist: [] }, cicloSetup: { data: '', duracao: 28, menstr: 5 }, cicloEditando: false, cicloMes: 0, agDatas: {}, agSel: null, agMes: 0, lembretes: true, lembAviso: '',
       tab: 'inicio', sub: null, mood: null, closed: false, gratidao: '', ciAgenda: null,
       d: hojeIdx, days: days, edit: {}, semSel: hojeIdx,
       av: { nome: 'Raquel', idade: '', profissao: '', objetivos: ['Emagrecer'], local: 'Academia', nivel: 'Iniciante', apoio: [], conte: '' }, avFeita: false,

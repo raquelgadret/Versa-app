@@ -98,6 +98,26 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
   var app = versaMount(VersaApp, document.getElementById('tpl'), document.getElementById('app'));
   // Quem já usava: tira as sugestões de exemplo e coloca as dela
   if (!app.state.semDemo) { try { app.personalizar(app.state.av); } catch (e) {} }
+  // Lembretes sempre ligados: liga uma vez para todas e pede a permissão no primeiro toque
+  if (!app.state.lembAuto) app.setState({ lembretes: true, lembAuto: true });
+  function instalado() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+  window.versaPedirAvisos = function () {
+    if (typeof Notification === 'undefined' || Notification.permission !== 'default' || !instalado()) return;
+    try {
+      Notification.requestPermission().then(function (p) {
+        if (p !== 'granted') return;
+        app.setState({ lembretes: true });
+        if (window.versaTestarLembrete) window.versaTestarLembrete();
+        if (window.versaAtivarPush) window.versaAtivarPush();
+      });
+    } catch (e) {}
+  };
+  document.addEventListener('click', function primeiroToque() {
+    if (typeof Notification !== 'undefined' && Notification.permission !== 'default') { document.removeEventListener('click', primeiroToque, true); return; }
+    if (precisaAvaliar && precisaAvaliar()) return; // espera terminar o primeiro acesso
+    document.removeEventListener('click', primeiroToque, true);
+    window.versaPedirAvisos();
+  }, true);
 
   /* Boas-vindas: nome e avaliação curta no primeiro acesso */
   var ov = document.getElementById('boasvindas'), form = document.getElementById('bvForm'), dots = document.getElementById('bvDots');
@@ -195,6 +215,7 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
     if (resp.menstr) patch.ciclo = Object.assign({}, st.ciclo, { inicio: resp.menstr, hist: [] });
     app.setState(patch);
     try { app.personalizar(patch.av); } catch (e) {}
+    if (window.versaPedirAvisos) window.versaPedirAvisos();
     try { localStorage.setItem('versa:onboard', '1'); } catch (e) {}
     ov.hidden = true;
     setTimeout(mostrarInstalar, 1500);
