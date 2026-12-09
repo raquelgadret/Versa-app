@@ -20,7 +20,7 @@ class Component extends DCLogic {
     const exDone = {};
     for (let i = 0; i < hojeIdx && i < 5; i++) for (let j = 0; j < 7; j++) if (i % 2 === 0 || j < 4) exDone[i + '-' + j] = true;
     this.state = {
-      ciclo: { inicio: null, duracao: 28, menstr: 5, hist: [] }, cicloSetup: { data: '', duracao: 28, menstr: 5 }, cicloEditando: false, cicloMes: 0, agDatas: {}, agSel: null, agMes: 0, lembretes: true, lembAviso: '',
+      ciclo: { inicio: null, duracao: 28, menstr: 5, hist: [] }, cicloSetup: { data: '', duracao: 28, menstr: 5 }, cicloEditando: false, cicloMes: 0, agDatas: {}, agSel: null, agMes: 0, lembretes: true, lembAviso: '', lembs: [], tomadas: {}, lembForm: null, evol: [], evolForm: null, evolMedida: 'cintura', fotos: [], fotoAberta: null, treinoLocal: null, treinoNormalEm: '', privConfirma: false, privMsg: '',
       tab: 'inicio', sub: null, mood: null, closed: false, gratidao: '', ciAgenda: null,
       d: hojeIdx, days: days, edit: {}, semSel: hojeIdx,
       av: { nome: 'Raquel', idade: '', profissao: '', objetivos: ['Emagrecer'], local: 'Academia', nivel: 'Iniciante', apoio: [], conte: '' }, avFeita: false,
@@ -172,8 +172,163 @@ class Component extends DCLogic {
       this.setState({ typing: false, msgs: this.state.msgs.concat([{ from: 'v', text: this.resposta(texto, topic) }]) });
     }, 1100);
   }
+  /* ---------- Lembretes do dia a dia (pílula, água, remédio, vitamina) ---------- */
+  lembVals(s, set) {
+    const pad = (n) => String(n).padStart(2, '0');
+    const now = new Date();
+    const hk = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+    const hhmm = pad(now.getHours()) + ':' + pad(now.getMinutes());
+    const TIPOS = {
+      pilula: { label: 'Pílula', nome: 'Pílula anticoncepcional', horas: ['08:00'], marca: true, icone: '💊' },
+      agua: { label: 'Água', nome: 'Beber água', horas: ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00'], marca: false, icone: '💧' },
+      remedio: { label: 'Remédio', nome: '', horas: ['08:00'], marca: true, icone: '💊' },
+      vitamina: { label: 'Vitamina', nome: 'Vitamina', horas: ['09:00'], marca: true, icone: '🌿' },
+      outro: { label: 'Outro', nome: '', horas: ['09:00'], marca: false, icone: '🔔' }
+    };
+    const lembs = s.lembs || [];
+    const tomHoje = (s.tomadas || {})[hk] || {};
+    const f = s.lembForm;
+    const setF = (o) => set({ lembForm: Object.assign({}, this.state.lembForm, o) });
+    const novo = (tipo) => { const t = TIPOS[tipo]; set({ lembForm: { id: null, tipo, nome: t.nome, horas: t.horas.slice(), erro: '' } }); };
+    const salvar = () => {
+      const ff = this.state.lembForm; if (!ff) return;
+      const nome = (ff.nome || '').trim(), horas = (ff.horas || []).filter((h) => /^\d\d:\d\d$/.test(h)).sort();
+      if (!nome) return setF({ erro: 'Dê um nome para o lembrete. Ex.: Remédio da tireoide' });
+      if (!horas.length) return setF({ erro: 'Escolha pelo menos um horário.' });
+      const item = { id: ff.id || ('l' + Date.now()), tipo: ff.tipo, nome, horas: horas.filter((h, i) => horas.indexOf(h) === i), ativo: true };
+      const lista = (this.state.lembs || []).filter((x) => x.id !== item.id).concat([item]);
+      const patch = { lembs: lista, lembForm: null };
+      if (!this.state.lembretes) patch.lembretes = true;
+      set(patch);
+      if (window.versaPedirAvisos) window.versaPedirAvisos();
+    };
+    const marcar = (id) => {
+      const tom = Object.assign({}, this.state.tomadas || {});
+      const dia = Object.assign({}, tom[hk] || {}); if (dia[id]) delete dia[id]; else dia[id] = true;
+      tom[hk] = dia;
+      Object.keys(tom).forEach((k) => { if (k < hk && (new Date(hk) - new Date(k)) > 40 * 864e5) delete tom[k]; });
+      set({ tomadas: tom });
+    };
+    const lista = lembs.map((x) => {
+      const t = TIPOS[x.tipo] || TIPOS.outro;
+      const prox = x.horas.filter((h) => h >= hhmm)[0];
+      const feito = !!tomHoje[x.id];
+      return {
+        id: x.id, icone: t.icone, nome: x.nome,
+        horasTxt: x.horas.length > 3 ? x.horas.length + ' vezes por dia, das ' + x.horas[0] + ' às ' + x.horas[x.horas.length - 1] : x.horas.join(' · '),
+        ativo: x.ativo !== false, pausado: x.ativo === false,
+        marca: t.marca, feito, naoFeito: !feito, marcaTxt: feito ? 'Tomei hoje ✓' : 'Marcar que tomei',
+        marcaBg: feito ? '#6B2737' : '#FFFCFA', marcaFg: feito ? '#FFF7F4' : '#6B2737',
+        statusTxt: x.ativo === false ? 'Pausado' : (prox ? 'Próximo: ' + prox : 'Amanhã às ' + x.horas[0]),
+        marcar: () => marcar(x.id),
+        editar: () => set({ lembForm: { id: x.id, tipo: x.tipo, nome: x.nome, horas: x.horas.slice(), erro: '' } }),
+        pausar: () => set({ lembs: (this.state.lembs || []).map((y) => y.id === x.id ? Object.assign({}, y, { ativo: y.ativo === false }) : y) }),
+        pausarTxt: x.ativo === false ? 'Ligar' : 'Pausar',
+        apagar: () => set({ lembs: (this.state.lembs || []).filter((y) => y.id !== x.id), lembForm: null })
+      };
+    });
+    const pil = lembs.find((x) => x.tipo === 'pilula' && x.ativo !== false);
+    return {
+      isLembretes: s.sub === 'lembretes',
+      abrirLembretes: () => set({ tab: 'inicio', sub: 'lembretes', lembForm: null }),
+      lembTipos: Object.keys(TIPOS).map((k) => ({ label: TIPOS[k].icone + ' ' + TIPOS[k].label, pick: () => novo(k) })),
+      lembLista: lista, lembTem: lista.length > 0, lembVazio: lista.length === 0,
+      lembFormOn: !!f, lembFormOff: !f,
+      lembFormTitulo: f ? (f.id ? 'Editar lembrete' : 'Novo lembrete: ' + (TIPOS[f.tipo] || TIPOS.outro).label.toLowerCase()) : '',
+      lembFormNome: f ? f.nome : '', lembFormErro: f ? (f.erro || '') : '', lembFormTemErro: !!(f && f.erro),
+      onLembNome: (e) => setF({ nome: e.target.value, erro: '' }),
+      lembFormHoras: f ? f.horas.map((h, i) => ({ id: 'lh' + i, valor: h, label: 'Horário ' + (i + 1),
+        onChange: (e) => { const hs = this.state.lembForm.horas.slice(); hs[i] = e.target.value; setF({ horas: hs, erro: '' }); },
+        remover: () => setF({ horas: this.state.lembForm.horas.filter((_, j) => j !== i) }), podeRemover: f.horas.length > 1 })) : [],
+      lembAddHora: () => { const hs = this.state.lembForm.horas.slice(); hs.push(hs.length ? hs[hs.length - 1] : '08:00'); setF({ horas: hs }); },
+      lembSalvar: salvar, lembCancelar: () => set({ lembForm: null }),
+      lembPilulaHoje: pil ? { feito: !!tomHoje[pil.id], hora: pil.horas[0], id: pil.id } : null,
+      lembMarcarId: marcar
+    };
+  }
+  /* ---------- Minha evolução ---------- */
+  evolVals(s, set) {
+    const pad = (n) => String(n).padStart(2, '0');
+    const now = new Date();
+    const hk = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+    const fmt = (k) => { const p = k.split('-'); return p[2] + '/' + p[1] + '/' + p[0].slice(2); };
+    const CAMPOS = [['peso', 'Peso', 'kg', 'opcional'], ['cintura', 'Cintura', 'cm', ''], ['quadril', 'Quadril', 'cm', ''], ['braco', 'Braço', 'cm', ''], ['coxa', 'Coxa', 'cm', '']];
+    const reg = (s.evol || []).slice().sort((a, b) => a.data.localeCompare(b.data));
+    const num = (v) => { const n = parseFloat(String(v || '').replace(',', '.')); return isFinite(n) && n > 0 ? n : null; };
+    const br = (n) => (Math.round(n * 10) / 10).toString().replace('.', ',');
+    const f = s.evolForm;
+    const setF = (o) => set({ evolForm: Object.assign({}, this.state.evolForm, o) });
+    const novo = () => { const ult = reg[reg.length - 1] || {}; set({ evolForm: { data: hk, peso: '', cintura: '', quadril: '', braco: '', coxa: '', ph: ult } }); };
+    const salvar = () => {
+      const ff = this.state.evolForm; if (!ff) return;
+      const r = { data: ff.data || hk }; let algum = false;
+      CAMPOS.forEach((c) => { const n = num(ff[c[0]]); if (n) { r[c[0]] = n; algum = true; } });
+      if (!algum) return set({ evolForm: null });
+      const lista = (this.state.evol || []).filter((x) => x.data !== r.data).concat([r]);
+      set({ evol: lista, evolForm: null, evolMedida: this.state.evolMedida || 'cintura' });
+    };
+    // diferença desde o início, com carinho
+    const resumo = [];
+    CAMPOS.forEach((c) => {
+      const vals = reg.filter((x) => num(x[c[0]]));
+      if (vals.length < 1) return;
+      const ini = vals[0][c[0]], ult = vals[vals.length - 1][c[0]], d = ult - ini;
+      resumo.push({ nome: c[1], valor: br(ult) + ' ' + c[2],
+        dif: vals.length < 2 ? 'Primeiro registro' : (Math.abs(d) < 0.05 ? 'Igual ao início' : (d < 0 ? '−' : '+') + br(Math.abs(d)) + ' ' + c[2] + ' desde ' + fmt(vals[0].data)) });
+    });
+    // gráfico simples
+    const med = s.evolMedida || 'cintura';
+    const pts = reg.filter((x) => num(x[med])).map((x) => ({ d: x.data, v: x[med] }));
+    const W = 300, H = 110;
+    let linha = '', pontos = [];
+    if (pts.length) {
+      const vs = pts.map((p) => p.v), mn = Math.min(...vs), mx = Math.max(...vs), amp = (mx - mn) || 1;
+      pontos = pts.map((p, i) => ({ x: pts.length === 1 ? W / 2 : 12 + i * (W - 24) / (pts.length - 1), y: 14 + (H - 28) * (1 - (p.v - mn) / amp), r: 4 }));
+      linha = pontos.map((q, i) => (i ? 'L' : 'M') + q.x.toFixed(1) + ' ' + q.y.toFixed(1)).join(' ');
+    }
+    const fotos = (s.fotos || []).slice().sort((a, b) => a.data.localeCompare(b.data));
+    const fa = s.fotoAberta ? fotos.find((x) => x.id === s.fotoAberta) : null;
+    return {
+      isEvolucao: s.sub === 'evolucao',
+      abrirEvolucao: () => set({ tab: 'inicio', sub: 'evolucao', evolForm: null, fotoAberta: null }),
+      evolNovo: novo, evolFormOn: !!f, evolFormOff: !f,
+      evolCampos: f ? CAMPOS.map((c) => ({ id: 'ev-' + c[0], nome: c[1] + ' (' + c[2] + ')' + (c[3] ? ' · ' + c[3] : ''), valor: f[c[0]] || '',
+        ph: f.ph && f.ph[c[0]] ? 'Último: ' + br(f.ph[c[0]]) : '', onChange: (e) => setF({ [c[0]]: e.target.value }) })) : [],
+      evolData: f ? f.data : hk, onEvolData: (e) => setF({ data: e.target.value }), evolHoje: hk,
+      evolSalvar: salvar, evolCancelar: () => set({ evolForm: null }),
+      evolResumo: resumo, evolTemResumo: resumo.length > 0, evolSemResumo: resumo.length === 0,
+      evolMedidas: CAMPOS.map((c) => ({ label: c[1], on: med === c[0], pick: () => set({ evolMedida: c[0] }),
+        bg: med === c[0] ? '#6B2737' : '#FFFCFA', fg: med === c[0] ? '#FFF7F4' : '#4A2A31' })),
+      evolLinha: linha, evolPontos: pontos.map((q) => 'M' + q.x.toFixed(1) + ' ' + q.y.toFixed(1) + ' h0').join(' '), evolTemGrafico: pts.length > 1, evolGraficoVazio: pts.length < 2,
+      evolGraficoTxt: pts.length ? 'Faça mais um registro para ver sua linha.' : 'Ainda sem registros dessa medida.',
+      evolHist: reg.slice().reverse().map((x) => ({ data: fmt(x.data),
+        txt: CAMPOS.filter((c) => num(x[c[0]])).map((c) => c[1] + ' ' + br(x[c[0]]) + ' ' + c[2]).join(' · '),
+        apagar: () => set({ evol: (this.state.evol || []).filter((y) => y.data !== x.data) }) })),
+      evolTemHist: reg.length > 0,
+      fotosLista: fotos.map((x) => ({ id: x.id, url: x.url, data: fmt(x.data), abrir: () => set({ fotoAberta: x.id }) })),
+      fotosTem: fotos.length > 0, fotosComparar: fotos.length > 1,
+      fotoAntes: fotos[0] ? { url: fotos[0].url, data: fmt(fotos[0].data) } : { url: '', data: '' },
+      fotoAgora: fotos.length ? { url: fotos[fotos.length - 1].url, data: fmt(fotos[fotos.length - 1].data) } : { url: '', data: '' },
+      fotoAbertaOn: !!fa, fotoAbertaUrl: fa ? fa.url : '', fotoAbertaData: fa ? fmt(fa.data) : '',
+      fecharFoto: () => set({ fotoAberta: null }),
+      apagarFoto: () => { const id = this.state.fotoAberta; if (window.versaFotos) window.versaFotos.apagar(id); set({ fotoAberta: null }); },
+      onFoto: (e) => { const fl = e.target.files && e.target.files[0]; if (fl && window.versaFotos) window.versaFotos.adicionar(fl); e.target.value = ''; }
+    };
+  }
+  /* ---------- Privacidade ---------- */
+  privVals(s, set) {
+    return {
+      isPrivacidade: s.sub === 'privacidade',
+      abrirPrivacidade: () => set({ tab: 'perfil', sub: 'privacidade', privConfirma: false, privMsg: '' }),
+      privConfirmaOn: !!s.privConfirma, privConfirmaOff: !s.privConfirma,
+      privPedir: () => set({ privConfirma: true }), privDesistir: () => set({ privConfirma: false }),
+      privExcluir: () => { set({ privMsg: 'Apagando seus dados...' }); if (window.versaExcluirConta) window.versaExcluirConta().then((m) => { if (m) set({ privMsg: m }); }); },
+      privMsg: s.privMsg || '', privTemMsg: !!s.privMsg,
+      privTemConta: !!window.versaContaEmail
+    };
+  }
   homeVals(s, set, x) {
-    const c = this.cicloVals(s, set), a = this.agendaVals(s, set);
+    const c = this.cicloVals(s, set), a = this.agendaVals(s, set), lb = this.lembVals(s, set), ev = this.evolVals(s, set), pv = this.privVals(s, set);
     const pad = (n) => String(n).padStart(2, '0');
     const now = new Date();
     const hhmm = pad(now.getHours()) + ':' + pad(now.getMinutes());
@@ -191,7 +346,9 @@ class Component extends DCLogic {
       ciclo: 'M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z',
       auto: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z',
       lua: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',
-      eu: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1-4 4-6 8-6s7 2 8 6'
+      eu: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1-4 4-6 8-6s7 2 8 6',
+      sino: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',
+      evol: 'M4 19h16M6 15l4-4 3 3 5-6'
     };
     const irRotina = () => set({ tab: 'rotina', sub: null, agSel: null, agMes: 0, d: wd });
     const pct = x.tTot ? Math.round(100 * x.tFeitas / x.tTot) : 0;
@@ -201,14 +358,17 @@ class Component extends DCLogic {
       { rotulo: 'Treino de hoje', texto: x.treinoHoje ? 'Treino de ' + x.treinoHoje[0].toLowerCase() + ' + cardio' : 'Descanso ativo', icon: I.treino, open: () => set({ sub: 'treino', d: wd }), temBarra: false, pct: '0%' },
       { rotulo: 'Meu ciclo', texto: c.cicloTem ? c.cicloDiaTxt + ' · ' + c.cicloFaseNome : 'Registrar minha menstruação', icon: I.ciclo, open: c.abrirCiclo, temBarra: false, pct: '0%' }
     ];
+    const pl = lb.lembPilulaHoje;
+    if (pl) resumoDia.splice(1, 0, { rotulo: 'Pílula de hoje', texto: pl.feito ? 'Tomada ✓' : 'Tomar às ' + pl.hora + ' · toque quando tomar', icon: I.sino, open: () => lb.lembMarcarId(pl.id), temBarra: false, pct: '0%' });
     if (!s.avFeita) resumoDia.push({ rotulo: 'Vamos nos conhecer?', texto: 'Fazer minha avaliação (2 min)', icon: I.eu, open: () => set({ tab: 'perfil', sub: 'avaliacao' }), temBarra: false, pct: '0%' });
     const atalhos = [
       ['Agenda', I.agenda, irRotina], ['Alimentação', I.alim, () => set({ sub: 'alimentacao', d: wd })], ['Treino', I.treino, () => set({ sub: 'treino', d: wd })],
-      ['Meu ciclo', I.ciclo, c.abrirCiclo], ['Autocuidado', I.auto, () => set({ sub: 'autocuidado', d: wd })], ['Encerrar o dia', I.lua, () => set({ sub: 'encerrar' })]
+      ['Meu ciclo', I.ciclo, c.abrirCiclo], ['Lembretes', I.sino, lb.abrirLembretes], ['Minha evolução', I.evol, ev.abrirEvolucao],
+      ['Autocuidado', I.auto, () => set({ sub: 'autocuidado', d: wd })], ['Encerrar o dia', I.lua, () => set({ sub: 'encerrar' })]
     ].map((v) => ({ title: v[0], icon: v[1], open: v[2] }));
     const SEM = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
     const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-    return Object.assign({}, c, a, {
+    return Object.assign({}, c, a, lb, ev, pv, {
       agCalHome: a.agCal.map((cc) => cc.vazio ? cc : Object.assign({}, cc, { pick: () => { cc.pick(); set({ tab: 'rotina', sub: null }); } })),
       resumoDia, atalhos, dataHoje: SEM[wd] + ', ' + now.getDate() + ' de ' + MES[now.getMonth()],
       isEncerrar: s.sub === 'encerrar',
@@ -405,6 +565,11 @@ class Component extends DCLogic {
       cicloHomeBtn: tem ? 'Ver meu ciclo' : 'Começar agora',
       cicloTreinoTxt: F && !atraso ? F.nome + ': ' + F.treino : '',
       cicloTreinoMostra: !!(F && !atraso),
+      cicloFaseKey: atraso ? null : fase, cicloTPM: !!(tem && !atraso && fase === 'lutea' && day >= L - 3),
+      cicloAlimOn: !!(F && !atraso), cicloAlimTitulo: F && !atraso ? (fase === 'lutea' && day >= L - 3 ? 'TPM' : F.nome).toUpperCase() : '',
+      cicloAlimTxt: F && !atraso ? (fase === 'menstrual' ? 'Hoje vale caprichar no ferro: feijão, carne magra ou ovo no almoço, e uma laranja de sobremesa para ajudar a absorver. Chá quente e menos sal ajudam na cólica.'
+        : (fase === 'lutea' && day >= L - 3) ? 'Vontade de doce é normal agora. Pode incluir 2 quadradinhos de chocolate 70% no lanche, sem culpa. Menos sal e mais água ajudam no inchaço.'
+        : F.alim) : '',
       abrirCiclo: () => set({ tab: 'inicio', sub: 'ciclo' }),
       cicloMesTitulo: MESES[base.getMonth()] + ' ' + base.getFullYear(),
       cicloCelulas: cel,
@@ -620,12 +785,56 @@ class Component extends DCLogic {
         ['Cadeira abdutora', '3 séries de 15', 'Abra as pernas contra a resistência e volte controlando o movimento.']]],
       null, null
     ];
-    const dp = plano[s.d];
-    const exList = dp ? dp[1].concat([CARDIO]) : [];
+    const planoCasa = [
+      ['Superiores', [
+        ['Flexão com joelhos no chão', '3 séries de 10', 'Mãos um pouco mais abertas que os ombros, joelhos no chão. Desça o peito até perto do chão e empurre de volta, abdômen firme.'],
+        ['Tríceps na cadeira', '3 séries de 12', 'Mãos na borda de uma cadeira firme, pernas à frente. Dobre os cotovelos para trás e suba.'],
+        ['Remada com mochila', '3 séries de 12', 'Coloque livros numa mochila. Tronco inclinado, puxe a mochila até a barriga apertando as costas.'],
+        ['Desenvolvimento com garrafas', '3 séries de 12', 'Uma garrafa de água em cada mão, empurre acima da cabeça e desça até a altura das orelhas.'],
+        ['Prancha', '3 séries de 30 segundos', 'Antebraços no chão, corpo reto da cabeça aos pés. Se cansar, apoie os joelhos.']]],
+      ['Glúteos', [
+        ['Ponte de glúteo', '4 séries de 15', 'Deitada, pés no chão. Suba o quadril apertando o bumbum e segure 2 segundos no alto.'],
+        ['Agachamento sumô com mochila', '3 séries de 15', 'Pés afastados e virados para fora, abrace a mochila e desça com o tronco reto.'],
+        ['Coice em quatro apoios', '3 séries de 15 cada perna', 'De quatro, leve uma perna para trás e para cima sem arquear a lombar.'],
+        ['Abdução deitada de lado', '3 séries de 15 cada perna', 'Deitada de lado, suba a perna de cima devagar, sem girar o quadril.'],
+        ['Afundo alternado', '3 séries de 10 cada perna', 'Um passo à frente, desça até os joelhos formarem 90 graus e volte.']]],
+      ['Inferiores', [
+        ['Agachamento livre', '4 séries de 15', 'Pés na largura dos ombros, desça como quem vai sentar numa cadeira.'],
+        ['Afundo para trás', '3 séries de 10 cada perna', 'Dê um passo para trás e desça devagar, tronco reto.'],
+        ['Cadeira na parede', '3 séries de 30 segundos', 'Costas na parede, desça até as coxas ficarem quase paralelas ao chão e segure.'],
+        ['Panturrilha no degrau', '3 séries de 20', 'Ponta dos pés num degrau, suba e desça devagar segurando no corrimão.'],
+        ['Ponte com uma perna', '3 séries de 10 cada perna', 'Como a ponte de glúteo, mas com uma perna esticada no ar.']]],
+      ['Costas, ombros e abdômen', [
+        ['Remada com mochila', '3 séries de 12', 'Tronco inclinado, puxe a mochila até a barriga apertando as costas.'],
+        ['Super-homem', '3 séries de 12', 'Deitada de barriga para baixo, levante braços e pernas juntos e segure 2 segundos.'],
+        ['Elevação lateral com garrafas', '3 séries de 12', 'Suba as garrafas pelas laterais até a altura dos ombros.'],
+        ['Abdominal no chão', '3 séries de 15', 'Tire as escápulas do chão contraindo o abdômen, sem puxar o pescoço.'],
+        ['Prancha lateral', '3 séries de 20 segundos cada lado', 'Apoiada num antebraço, quadril alto. Se cansar, apoie o joelho de baixo.']]],
+      ['Glúteos e posterior', [
+        ['Ponte de glúteo com pausa', '4 séries de 12', 'Suba o quadril e segure 3 segundos no alto apertando o bumbum.'],
+        ['Agachamento búlgaro na cadeira', '3 séries de 10 cada perna', 'Pé de trás apoiado na cadeira, desça com o tronco levemente inclinado.'],
+        ['Stiff com mochila', '3 séries de 12', 'Pernas quase esticadas, desça a mochila rente às pernas com a coluna reta.'],
+        ['Coice em quatro apoios', '3 séries de 15 cada perna', 'Leve a perna para trás e para cima sem arquear a lombar.'],
+        ['Abdução deitada de lado', '3 séries de 15 cada perna', 'Suba a perna de cima devagar, sem girar o quadril.']]],
+      null, null
+    ];
+    const CARDIO_CASA = ['Cardio', '30 minutos · caminhada, dança ou escada', 'Pode dividir: 15 minutos de manhã e 15 à noite. Vale caminhada na rua, dançar na sala, subir escadas ou polichinelos.'];
+    const local = s.treinoLocal || (s.av && s.av.local === 'Em casa' ? 'Em casa' : 'Academia');
+    const emCasa = local === 'Em casa';
+    const cv = this.cicloVals(s, set);
+    const hkT = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
+    const faseLeve = s.d === hojeIdx && (cv.cicloFaseKey === 'menstrual' || cv.cicloTPM);
+    const leve = faseLeve && s.treinoNormalEm !== hkT;
+    const motivoLeve = cv.cicloFaseKey === 'menstrual' ? 'você está menstruada' : 'a menstruação está chegando';
+    const aliviar = (e) => [e[0], e[1].replace(/^(\d) séries/, (m, n) => Math.max(2, +n - 1) + ' séries') + ' · carga mais leve', e[2]];
+    const CARDIO_LEVE = ['Cardio leve', '30 minutos · caminhada tranquila', 'Hoje é caminhada leve ou bicicleta tranquila. Com cólica forte, troque por alongamento e descanse sem culpa.'];
+    const dp = (emCasa ? planoCasa : plano)[s.d];
+    const cardioDia = leve ? CARDIO_LEVE : (emCasa ? CARDIO_CASA : CARDIO);
+    const exList = dp ? (leve ? dp[1].map(aliviar) : dp[1]).concat([cardioDia]) : [];
     const exercicios = exList.map((e, i) => {
       const key = s.d + '-' + i, done = !!s.exDone[key], aberto = s.exAberto === key;
       return { nome: e[0], series: e[1], dica: e[2], done, aberto, dot: done ? '#84394A' : 'transparent',
-        card: e === CARDIO ? '#F7E8E4' : '#FFFCFA',
+        card: e === cardioDia ? '#F7E8E4' : '#FFFCFA',
         videoLabel: (aberto ? 'Fechar' : 'Ver') + ' execução de ' + e[0], checkLabel: 'Marcar ' + e[0] + ' como feito',
         verVideo: () => set({ exAberto: aberto ? null : key }),
         toggle: () => { const nd = Object.assign({}, this.state.exDone); nd[key] = !done; set({ exDone: nd }); } };
@@ -687,7 +896,10 @@ class Component extends DCLogic {
 
     const subs = {
       alimentacao: ['ALIMENTAÇÃO', 'Comer bem, sem neura', 'Siga a sua própria dieta ou use as sugestões de alimentação saudável da VERSA, com comida simples do dia a dia.'],
-      treino: ['TREINOS', 'Seu treino na academia', 'Use o treino que você já tem ou deixe a VERSA montar a sua semana. Todo treino termina com 30 minutos de cardio.'],
+      treino: ['TREINOS', (s.treinoLocal || (s.av && s.av.local)) === 'Em casa' ? 'Seu treino em casa' : 'Seu treino na academia', 'Use o treino que você já tem ou deixe a VERSA montar a sua semana. Todo treino termina com 30 minutos de cardio.'],
+      lembretes: ['LEMBRETES', 'Eu te lembro', 'Pílula, remédio, água e vitamina na hora certa. Você só precisa cuidar de você.'],
+      evolucao: ['MINHA EVOLUÇÃO', 'Seu caminho até aqui', 'Medidas e fotos só suas. O peso é opcional: cada corpo tem o seu tempo.'],
+      privacidade: ['PRIVACIDADE', 'Seus dados, suas regras', 'Tudo o que você conta para a VERSA é seu. Aqui você vê o que guardamos e pode apagar quando quiser.'],
       avaliacao: ['AVALIAÇÃO INICIAL', 'Quero te conhecer', 'Leva 2 minutos. Assim a VERSA cuida de você do jeito certo, no seu ritmo.'],
       ciclo: ['CICLO MENSTRUAL', 'Seu ciclo, seu ritmo', 'Acompanhe a menstruação, o período fértil e a ovulação, com dicas para cada fase.'],
       encerrar: ['ENCERRAMENTO DO DIA', 'Como foi o seu dia?', 'Sem cobrança, tá? É só um momento para olhar o seu dia com carinho.'],
@@ -760,7 +972,8 @@ class Component extends DCLogic {
       pensandoTexto: ap0 ? apoioDica[ap0] : 'Faça sua avaliação inicial em 2 minutos. Assim eu entendo seus objetivos e onde você mais precisa de apoio.',
       pensandoBtn: ap0 ? 'Conversar sobre isso' : 'Fazer minha avaliação',
       pensandoAcao: ap0 ? () => set({ tab: 'chat', sub: null, topic: apoioTopic[ap0] || 'Bem-estar' }) : () => set({ tab: 'perfil', sub: 'avaliacao' }),
-      menuPerfil: ['Dados pessoais', 'Lembretes e notificações', 'Preferências alimentares', 'Privacidade'],
+      menuPerfil: [['Minha avaliação', () => set({ tab: 'perfil', sub: 'avaliacao' })], ['Minha evolução', () => set({ tab: 'inicio', sub: 'evolucao', evolForm: null, fotoAberta: null })],
+        ['Lembretes', () => set({ tab: 'inicio', sub: 'lembretes', lembForm: null })], ['Privacidade e meus dados', () => set({ tab: 'perfil', sub: 'privacidade', privConfirma: false, privMsg: '' })]].map((m) => ({ label: m[0], open: m[1] })),
       voltar: () => set({ sub: null }), subKicker: sd[0], subTitle: sd[1], subIntro: sd[2],
       copos, aguaTxt: (s.days[s.d].agua * 250 / 1000).toFixed(2).replace('.', ',') + ' L de 2 L',
       alimModos, alimSugestao: s.alimModo === 'sugestao', alimPropria: s.alimModo === 'propria', kcalOps, refeicoes,
@@ -768,8 +981,15 @@ class Component extends DCLogic {
       salvarDieta: () => updDay(s.d, 'dietaSalva', () => true), editarDieta: () => updDay(s.d, 'dietaSalva', () => false),
       treinoModos, diaLongo: semLongo[s.d], treinoMontado: s.treinoModo === 'montado', treinoProprio: s.treinoModo === 'proprio',
       treinoKicker: (s.d === hojeIdx ? 'HOJE · ' : '') + semLongo[s.d].toUpperCase(),
-      treinoTitulo: dp ? 'Treino de ' + dp[0].toLowerCase() : 'Dia de descanso',
-      treinoTags: dp ? ['Academia', 'Musculação ~50 min', '+ 30 min de cardio'] : ['Descanso ativo'],
+      treinoTitulo: dp ? (leve ? 'Treino leve de ' : 'Treino de ') + dp[0].toLowerCase() : 'Dia de descanso',
+      treinoTags: dp ? (leve ? ['Versão leve', 'Respeitando seu ciclo', '+ 30 min de cardio leve'] : emCasa ? ['Em casa', 'Circuito de ~20 min', '+ 30 min de cardio'] : ['Academia', 'Musculação ~50 min', '+ 30 min de cardio']) : ['Descanso ativo'],
+      treinoLocais: ['Academia', 'Em casa'].map((l) => Object.assign({ label: l === 'Em casa' ? 'Treinar em casa' : 'Na academia', on: local === l, pick: () => set({ treinoLocal: l, exAberto: null }) }, pill2(local === l))),
+      treinoCasaDica: emCasa && !!dp, treinoCasaTxt: 'Faça em circuito: um exercício atrás do outro, descanse 1 minuto e repita tudo 3 vezes. Leva uns 20 minutos. Só precisa de uma mochila com livros e garrafas de água.',
+      treinoLeveOn: faseLeve && !!dp, treinoLeveAtivo: leve,
+      treinoLeveTxt: leve ? 'Hoje deixei seu treino mais leve porque ' + motivoLeve + ': uma série a menos, carga menor e cardio tranquilo. Escute seu corpo.' : 'Você escolheu o treino normal hoje. Se sentir dor ou cansaço, pode voltar para a versão leve.',
+      treinoLeveBtn: leve ? 'Estou bem, quero o treino normal' : 'Voltar para a versão leve',
+      treinoLeveTroca: () => set({ treinoNormalEm: leve ? hkT : '' }),
+      treinoCicloDica: cv.cicloTreinoMostra && !faseLeve,
       diaDescanso: !dp, diaTreino: !!dp, exercicios, exResumo: exFeitos + ' de ' + exList.length + ' feitos',
       meuTreinoLabel: 'Treino de ' + semLongo[s.d], meuTreinoTexto: s.meuTreino[s.d],
       onMeuTreino: (e) => { const nt = this.state.meuTreino.slice(); nt[this.state.d] = e.target.value; set({ meuTreino: nt, treinoSalvoMsg: false }); },

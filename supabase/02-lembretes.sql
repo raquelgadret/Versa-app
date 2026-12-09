@@ -1,4 +1,4 @@
--- VERSA · lembretes com o app fechado
+-- VERSA · lembretes com o app fechado e exclusão de conta
 -- Cole tudo no Supabase em: SQL Editor > New query > Run
 
 -- 1) Celulares que aceitaram receber avisos
@@ -49,3 +49,14 @@ select cron.schedule('versa-lembretes', '* * * * *', $$
     body := '{}'::jsonb
   );
 $$);
+
+-- 5) Excluir minha conta: a própria usuária apaga a conta e tudo o que é dela
+create or replace function public.versa_excluir_conta()
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'sem login'; end if;
+  delete from auth.users where id = auth.uid();
+end;
+$$;
+revoke all on function public.versa_excluir_conta() from public, anon;
+grant execute on function public.versa_excluir_conta() to authenticated;

@@ -377,7 +377,7 @@ textarea:focus,input:focus{outline:2px solid #84394A;outline-offset:1px}
 <div style="padding: 24px 24px 28px">
 <div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 24px; overflow: hidden">
 <sc-for list="{{ menuPerfil }}" as="mp" hint-placeholder-count="5">
-<button style="width: 100%; display: flex; justify-content: space-between; align-items: center; background: transparent; border: 0; border-bottom: 1px solid #F1E6E0; padding: 17px 20px; font-size: 15px; color: #2E1B20; text-align: left">{{ mp }}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#75585D" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+<button onClick="{{ mp.open }}" style="width: 100%; display: flex; justify-content: space-between; align-items: center; background: transparent; border: 0; border-bottom: 1px solid #F1E6E0; padding: 17px 20px; font-size: 15px; color: #2E1B20; text-align: left">{{ mp.label }}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#75585D" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
 </sc-for>
 </div>
 </div>
@@ -386,7 +386,7 @@ textarea:focus,input:focus{outline:2px solid #84394A;outline-offset:1px}
 <div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 22px; padding: 16px 18px">
 <div style="font-size: 12px; color: #75585D">Conta</div>
 <div style="font-size: 15px; font-weight: 500; margin-top: 2px; word-break: break-all">{{ contaEmail }}</div>
-<div style="font-size: 12.5px; color: #75585D; margin-top: 6px; line-height: 1.45">Seus dados ficam guardados com segurança na sua conta. Para apagar a conta, fale com a equipe VERSA.</div>
+<div style="font-size: 12.5px; color: #75585D; margin-top: 6px; line-height: 1.45">Seus dados ficam guardados com segurança na sua conta. Para ver o que guardamos ou apagar tudo, toque em Privacidade e meus dados.</div>
 <button onClick="{{ sairConta }}" style="margin-top: 12px; border: 1.5px solid #6B2737; background: transparent; color: #6B2737; border-radius: 20px; min-height: 42px; padding: 0 18px; font-size: 14px; font-weight: 500">Sair da conta</button>
 </div>
 </div>
@@ -423,6 +423,14 @@ textarea:focus,input:focus{outline:2px solid #84394A;outline-offset:1px}
 </div>
 
 <sc-if value="{{ alimSugestao }}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{ cicloAlimOn }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px 24px 0">
+<button onClick="{{ abrirCiclo }}" style="width: 100%; text-align: left; border: 0; background: #6B2737; color: #FFF7F4; border-radius: 22px; padding: 14px 18px">
+<span style="display: block; font-size: 11px; letter-spacing: 2px; color: #F2D9D4; font-weight: 600">AJUSTE DO SEU CICLO HOJE · {{ cicloAlimTitulo }}</span>
+<span style="display: block; font-size: 14px; line-height: 1.5; margin-top: 4px">{{ cicloAlimTxt }}</span>
+</button>
+</div>
+</sc-if>
 <div style="padding: 16px 24px 0">
 <div style="background: #F7E8E4; border-radius: 22px; padding: 16px 18px; display: flex; gap: 12px">
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6B2737" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>
@@ -498,7 +506,7 @@ textarea:focus,input:focus{outline:2px solid #84394A;outline-offset:1px}
 </sc-if>
 
 <sc-if value="{{ isTreino }}" hint-placeholder-val="{{ false }}">
-<sc-if value="{{ cicloTreinoMostra }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ treinoCicloDica }}" hint-placeholder-val="{{ false }}">
 <div style="padding: 18px 24px 0">
 <button onClick="{{ abrirCiclo }}" style="width: 100%; text-align: left; border: 0; background: #F7E8E4; border-radius: 20px; padding: 12px 16px; font-size: 13.5px; line-height: 1.45; color: #4A2A31">{{ cicloTreinoTxt }}</button>
 </div>
@@ -522,6 +530,21 @@ textarea:focus,input:focus{outline:2px solid #84394A;outline-offset:1px}
 </div>
 
 <sc-if value="{{ treinoMontado }}" hint-placeholder-val="{{ true }}">
+<div style="padding: 14px 24px 0">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{ treinoLocais }}" as="tl" hint-placeholder-count="2">
+<button onClick="{{ tl.pick }}" aria-pressed="{{ tl.on }}" style="border: 1px solid #E2CFC6; border-radius: 20px; min-height: 42px; font-size: 13.5px; font-weight: 500; background: {{ tl.bg }}; color: {{ tl.fg }}">{{ tl.label }}</button>
+</sc-for>
+</div>
+</div>
+<sc-if value="{{ treinoLeveOn }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 12px 24px 0">
+<div style="background: #F7E8E4; border-radius: 20px; padding: 14px 16px">
+<div style="font-size: 14px; line-height: 1.5; color: #4A2A31">{{ treinoLeveTxt }}</div>
+<button onClick="{{ treinoLeveTroca }}" style="margin-top: 8px; border: 0; background: transparent; color: #6B2737; font-size: 14px; font-weight: 600; padding: 6px 0; min-height: 40px; text-decoration: underline">{{ treinoLeveBtn }}</button>
+</div>
+</div>
+</sc-if>
 <div style="padding: 16px 24px 0">
 <div style="background: #6B2737; color: #FFF7F4; border-radius: 28px; padding: 20px">
 <div style="font-size: 11px; letter-spacing: 2px; color: #F2D9D4; font-weight: 600">{{ treinoKicker }}</div>
@@ -542,6 +565,9 @@ textarea:focus,input:focus{outline:2px solid #84394A;outline-offset:1px}
 <div style="padding: 20px 24px 28px">
 <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px"><h2 class="serif" style="margin: 0; font-size: 24px; font-weight: 500">Exercícios</h2><span style="font-size: 13px; color: #75585D">{{ exResumo }}</span></div>
 <p style="margin: 0 0 12px; font-size: 13px; color: #75585D">Toque na imagem para ver como fazer.</p>
+<sc-if value="{{ treinoCasaDica }}" hint-placeholder-val="{{ false }}">
+<div style="background: #F7E8E4; border-radius: 18px; padding: 12px 14px; margin-bottom: 12px; font-size: 13.5px; line-height: 1.5; color: #4A2A31">{{ treinoCasaTxt }}</div>
+</sc-if>
 <div style="display: flex; flex-direction: column; gap: 10px">
 <sc-for list="{{ exercicios }}" as="x" hint-placeholder-count="5">
 <div style="background: {{ x.card }}; border: 1px solid #ECDDD5; border-radius: 22px; padding: 12px">
@@ -706,6 +732,197 @@ textarea:focus,input:focus{outline:2px solid #84394A;outline-offset:1px}
 
 <div style="padding: 16px 24px 28px">
 <p style="margin: 0; font-size: 12px; line-height: 1.5; color: #75585D">As datas são estimativas a partir do que você registrou e não servem como método para evitar gravidez. Ciclos irregulares, dor forte ou atrasos frequentes: converse com sua ginecologista. Seus dados ficam só neste celular.</p>
+</div>
+</sc-if>
+
+<sc-if value="{{ isLembretes }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ lembFormOff }}" hint-placeholder-val="{{ true }}">
+<div style="padding: 22px 24px 0">
+<div style="font-size: 15px; font-weight: 600; margin-bottom: 10px">Criar lembrete</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ lembTipos }}" as="lt" hint-placeholder-count="5">
+<button onClick="{{ lt.pick }}" style="border: 1px solid #E2CFC6; background: #FFFCFA; color: #2E1B20; border-radius: 20px; min-height: 44px; padding: 0 16px; font-size: 14.5px; font-weight: 500">{{ lt.label }}</button>
+</sc-for>
+</div>
+</div>
+<sc-if value="{{ lembVazio }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 18px 24px 28px">
+<div style="background: #F7E8E4; border-radius: 22px; padding: 16px 18px; font-size: 14px; line-height: 1.5; color: #4A2A31">Você ainda não tem lembretes. Comece pela pílula ou pela água: eu aviso na hora certa, todo dia, e você marca quando tomar.</div>
+</div>
+</sc-if>
+<sc-if value="{{ lembTem }}" hint-placeholder-val="{{ true }}">
+<div style="padding: 22px 24px 28px; display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{ lembLista }}" as="lm" hint-placeholder-count="2">
+<div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 22px; padding: 14px 16px">
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="width: 42px; height: 42px; border-radius: 50%; background: #F7E8E4; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0" aria-hidden="true">{{ lm.icone }}</span>
+<div style="flex: 1; min-width: 0">
+<div style="font-size: 15.5px; font-weight: 600">{{ lm.nome }}</div>
+<div style="font-size: 13px; color: #75585D; margin-top: 2px">{{ lm.horasTxt }}</div>
+<div style="font-size: 12.5px; color: #6B2737; margin-top: 2px; font-weight: 500">{{ lm.statusTxt }}</div>
+</div>
+</div>
+<sc-if value="{{ lm.marca }}" hint-placeholder-val="{{ true }}">
+<button onClick="{{ lm.marcar }}" aria-pressed="{{ lm.feito }}" style="width: 100%; margin-top: 12px; border: 1.5px solid #6B2737; background: {{ lm.marcaBg }}; color: {{ lm.marcaFg }}; border-radius: 22px; min-height: 46px; font-size: 15px; font-weight: 500">{{ lm.marcaTxt }}</button>
+</sc-if>
+<div style="display: flex; gap: 14px; margin-top: 8px">
+<button onClick="{{ lm.editar }}" style="border: 0; background: transparent; color: #6B2737; font-size: 14px; padding: 8px 0; min-height: 40px; text-decoration: underline">Editar</button>
+<button onClick="{{ lm.pausar }}" style="border: 0; background: transparent; color: #6B2737; font-size: 14px; padding: 8px 0; min-height: 40px; text-decoration: underline">{{ lm.pausarTxt }}</button>
+<button onClick="{{ lm.apagar }}" style="border: 0; background: transparent; color: #75585D; font-size: 14px; padding: 8px 0; min-height: 40px; text-decoration: underline">Apagar</button>
+</div>
+</div>
+</sc-for>
+<p style="margin: 4px 4px 0; font-size: 12.5px; line-height: 1.5; color: #75585D">Para os avisos chegarem, deixe a VERSA instalada na tela inicial e as notificações permitidas.</p>
+</div>
+</sc-if>
+</sc-if>
+<sc-if value="{{ lembFormOn }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 22px 24px 28px">
+<div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 22px; padding: 18px">
+<div class="serif" style="font-size: 22px">{{ lembFormTitulo }}</div>
+<label for="lembNome" style="display: block; font-size: 13.5px; font-weight: 600; margin: 14px 0 6px">Nome</label>
+<input id="lembNome" value="{{ lembFormNome }}" onChange="{{ onLembNome }}" placeholder="Ex.: Remédio da tireoide" maxlength="50" style="width: 100%; box-sizing: border-box; border: 1px solid #ECDDD5; background: #FFFCFA; border-radius: 16px; padding: 12px 14px; font-size: 16px; color: #2E1B20; min-height: 48px">
+<div style="font-size: 13.5px; font-weight: 600; margin: 14px 0 6px">Horários</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{ lembFormHoras }}" as="lh" hint-placeholder-count="1">
+<div style="display: flex; gap: 8px; align-items: center">
+<input id="{{ lh.id }}" type="time" aria-label="{{ lh.label }}" value="{{ lh.valor }}" onChange="{{ lh.onChange }}" style="width: 100%; box-sizing: border-box; border: 1px solid #ECDDD5; background: #FFFCFA; border-radius: 16px; padding: 12px 14px; font-size: 16px; color: #2E1B20; min-height: 48px; flex: 1">
+<sc-if value="{{ lh.podeRemover }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ lh.remover }}" aria-label="Tirar este horário" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: #F7E8E4; color: #6B2737; font-size: 20px; flex-shrink: 0">×</button>
+</sc-if>
+</div>
+</sc-for>
+</div>
+<button onClick="{{ lembAddHora }}" style="margin-top: 8px; border: 1.5px dashed #B98A92; background: transparent; color: #6B2737; border-radius: 20px; min-height: 42px; width: 100%; font-size: 14px">+ Outro horário</button>
+<sc-if value="{{ lembFormTemErro }}" hint-placeholder-val="{{ false }}"><p style="margin: 10px 0 0; font-size: 13.5px; color: #A12B3C">{{ lembFormErro }}</p></sc-if>
+<button onClick="{{ lembSalvar }}" style="width: 100%; margin-top: 14px; border: 0; background: #6B2737; color: #FFF7F4; border-radius: 24px; min-height: 48px; font-size: 15px; font-weight: 500">Salvar lembrete</button>
+<button onClick="{{ lembCancelar }}" style="width: 100%; margin-top: 6px; border: 0; background: transparent; color: #6B2737; min-height: 44px; font-size: 14px">Cancelar</button>
+</div>
+</div>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{ isEvolucao }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ evolFormOff }}" hint-placeholder-val="{{ true }}">
+<div style="padding: 22px 24px 0">
+<button onClick="{{ evolNovo }}" style="width: 100%; border: 0; background: #6B2737; color: #FFF7F4; border-radius: 24px; min-height: 48px; font-size: 15px; font-weight: 500">+ Registrar minhas medidas</button>
+</div>
+<sc-if value="{{ evolSemResumo }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 14px 24px 0">
+<div style="background: #F7E8E4; border-radius: 22px; padding: 16px 18px; font-size: 14px; line-height: 1.5; color: #4A2A31">Registre suas medidas uma vez por semana ou a cada 15 dias, sempre no mesmo horário. A fita métrica conta mais que a balança: às vezes o peso não muda e as roupas ficam folgadas.</div>
+</div>
+</sc-if>
+<sc-if value="{{ evolTemResumo }}" hint-placeholder-val="{{ true }}">
+<div style="padding: 18px 24px 0">
+<h2 class="serif" style="margin: 0 0 10px; font-size: 24px; font-weight: 500">Desde o começo</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ evolResumo }}" as="er" hint-placeholder-count="2">
+<div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 22px; padding: 12px 14px">
+<div style="font-size: 12px; color: #75585D">{{ er.nome }}</div>
+<div class="serif" style="font-size: 24px; margin-top: 2px">{{ er.valor }}</div>
+<div style="font-size: 12px; color: #6B2737; margin-top: 2px">{{ er.dif }}</div>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="padding: 16px 24px 0">
+<div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 22px; padding: 14px">
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{ evolMedidas }}" as="em" hint-placeholder-count="5">
+<button onClick="{{ em.pick }}" aria-pressed="{{ em.on }}" style="border: 1px solid #E2CFC6; background: {{ em.bg }}; color: {{ em.fg }}; border-radius: 16px; min-height: 36px; padding: 0 12px; font-size: 13px">{{ em.label }}</button>
+</sc-for>
+</div>
+<sc-if value="{{ evolTemGrafico }}" hint-placeholder-val="{{ true }}">
+<svg viewBox="0 0 300 110" width="100%" height="120" style="margin-top: 8px; display: block" aria-label="Gráfico da sua evolução">
+<path d="{{ evolLinha }}" fill="none" stroke="#84394A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+<path d="{{ evolPontos }}" fill="none" stroke="#6B2737" stroke-width="9" stroke-linecap="round"></path>
+</svg>
+</sc-if>
+<sc-if value="{{ evolGraficoVazio }}" hint-placeholder-val="{{ false }}"><p style="margin: 12px 4px 4px; font-size: 13px; color: #75585D">{{ evolGraficoTxt }}</p></sc-if>
+</div>
+</div>
+</sc-if>
+<div style="padding: 22px 24px 0">
+<h2 class="serif" style="margin: 0 0 4px; font-size: 24px; font-weight: 500">Minhas fotos</h2>
+<p style="margin: 0 0 10px; font-size: 13px; line-height: 1.45; color: #75585D">Ficam só no seu celular. Ninguém vê, nem a equipe VERSA.</p>
+<label for="fotoInput" style="display: flex; align-items: center; justify-content: center; border: 1.5px solid #6B2737; background: transparent; color: #6B2737; border-radius: 24px; min-height: 46px; font-size: 14.5px; font-weight: 500; cursor: pointer">+ Adicionar foto</label>
+<input id="fotoInput" type="file" accept="image/*" onChange="{{ onFoto }}" style="position: absolute; width: 1px; height: 1px; opacity: 0">
+<sc-if value="{{ fotosComparar }}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px">
+<div><img src="{{ fotoAntes.url }}" alt="Foto do começo" style="width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 18px; display: block"><div style="font-size: 12px; color: #75585D; text-align: center; margin-top: 4px">Antes · {{ fotoAntes.data }}</div></div>
+<div><img src="{{ fotoAgora.url }}" alt="Foto mais recente" style="width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 18px; display: block"><div style="font-size: 12px; color: #75585D; text-align: center; margin-top: 4px">Agora · {{ fotoAgora.data }}</div></div>
+</div>
+</sc-if>
+<sc-if value="{{ fotosTem }}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 12px">
+<sc-for list="{{ fotosLista }}" as="fo" hint-placeholder-count="4">
+<button onClick="{{ fo.abrir }}" aria-label="Abrir foto de {{ fo.data }}" style="border: 0; padding: 0; background: transparent"><img src="{{ fo.url }}" alt="" style="width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 12px; display: block"></button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ fotoAbertaOn }}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: 12px; background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 22px; padding: 10px">
+<img src="{{ fotoAbertaUrl }}" alt="Foto de {{ fotoAbertaData }}" style="width: 100%; border-radius: 14px; display: block">
+<div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px">
+<span style="font-size: 13px; color: #75585D">{{ fotoAbertaData }}</span>
+<span><button onClick="{{ apagarFoto }}" style="border: 0; background: transparent; color: #A12B3C; font-size: 14px; min-height: 40px; padding: 0 8px">Apagar</button><button onClick="{{ fecharFoto }}" style="border: 0; background: transparent; color: #6B2737; font-size: 14px; font-weight: 600; min-height: 40px; padding: 0 8px">Fechar</button></span>
+</div>
+</div>
+</sc-if>
+</div>
+<sc-if value="{{ evolTemHist }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 22px 24px 28px">
+<h2 class="serif" style="margin: 0 0 10px; font-size: 24px; font-weight: 500">Histórico</h2>
+<div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 22px; overflow: hidden">
+<sc-for list="{{ evolHist }}" as="eh" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #F3E8E3">
+<div style="flex: 1; min-width: 0"><div style="font-size: 13.5px; font-weight: 600">{{ eh.data }}</div><div style="font-size: 13px; color: #4A2A31; margin-top: 2px; line-height: 1.4">{{ eh.txt }}</div></div>
+<button onClick="{{ eh.apagar }}" aria-label="Apagar registro de {{ eh.data }}" style="border: 0; background: transparent; color: #75585D; font-size: 13px; min-height: 40px; text-decoration: underline">Apagar</button>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+</sc-if>
+<sc-if value="{{ evolFormOn }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 22px 24px 28px">
+<div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 22px; padding: 18px">
+<div class="serif" style="font-size: 22px">Minhas medidas</div>
+<p style="margin: 4px 0 0; font-size: 13px; line-height: 1.45; color: #75585D">Preencha só o que quiser. O peso é opcional.</p>
+<label for="evData" style="display: block; font-size: 13.5px; font-weight: 600; margin: 14px 0 6px">Data</label>
+<input id="evData" type="date" max="{{ evolHoje }}" value="{{ evolData }}" onChange="{{ onEvolData }}" style="width: 100%; box-sizing: border-box; border: 1px solid #ECDDD5; background: #FFFCFA; border-radius: 16px; padding: 12px 14px; font-size: 16px; color: #2E1B20; min-height: 48px">
+<sc-for list="{{ evolCampos }}" as="ec" hint-placeholder-count="5">
+<label for="{{ ec.id }}" style="display: block; font-size: 13.5px; font-weight: 600; margin: 12px 0 6px">{{ ec.nome }}</label>
+<input id="{{ ec.id }}" inputmode="decimal" value="{{ ec.valor }}" onChange="{{ ec.onChange }}" placeholder="{{ ec.ph }}" style="width: 100%; box-sizing: border-box; border: 1px solid #ECDDD5; background: #FFFCFA; border-radius: 16px; padding: 12px 14px; font-size: 16px; color: #2E1B20; min-height: 48px">
+</sc-for>
+<button onClick="{{ evolSalvar }}" style="width: 100%; margin-top: 16px; border: 0; background: #6B2737; color: #FFF7F4; border-radius: 24px; min-height: 48px; font-size: 15px; font-weight: 500">Salvar</button>
+<button onClick="{{ evolCancelar }}" style="width: 100%; margin-top: 6px; border: 0; background: transparent; color: #6B2737; min-height: 44px; font-size: 14px">Cancelar</button>
+</div>
+</div>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{ isPrivacidade }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 22px 24px 0; display: flex; flex-direction: column; gap: 10px">
+<div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 22px; padding: 16px 18px"><div style="font-size: 15px; font-weight: 600">O que a VERSA guarda</div><p style="margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: #4A2A31">Seu nome, e-mail, avaliação, agenda, metas, treinos, humor, ciclo, lembretes e medidas. Tudo só para te acompanhar.</p></div>
+<div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 22px; padding: 16px 18px"><div style="font-size: 15px; font-weight: 600">Onde fica</div><p style="margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: #4A2A31">No seu celular e numa cópia protegida na sua conta, para você não perder nada se trocar de aparelho. As fotos ficam só no celular.</p></div>
+<div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 22px; padding: 16px 18px"><div style="font-size: 15px; font-weight: 600">O que nunca fazemos</div><p style="margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: #4A2A31">Não vendemos nem compartilhamos seus dados com ninguém, e não usamos para propaganda.</p></div>
+<a href="privacidade.html" target="_blank" rel="noopener" style="display: flex; align-items: center; justify-content: center; text-decoration: none; border: 1.5px solid #6B2737; background: transparent; color: #6B2737; border-radius: 24px; min-height: 46px; font-size: 14.5px; font-weight: 500">Ler a política de privacidade completa</a>
+</div>
+<div style="padding: 22px 24px 28px">
+<div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 22px; padding: 16px 18px">
+<div style="font-size: 15px; font-weight: 600">Excluir minha conta</div>
+<p style="margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: #4A2A31">Apaga sua conta e todos os seus dados, no celular e na nuvem. Não dá para desfazer.</p>
+<sc-if value="{{ privConfirmaOff }}" hint-placeholder-val="{{ true }}">
+<button onClick="{{ privPedir }}" style="width: 100%; margin-top: 12px; border: 1.5px solid #A12B3C; background: transparent; color: #A12B3C; border-radius: 24px; min-height: 46px; font-size: 14.5px; font-weight: 500">Excluir minha conta e meus dados</button>
+</sc-if>
+<sc-if value="{{ privConfirmaOn }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 12px 0 0; font-size: 14px; font-weight: 600; color: #A12B3C">Tem certeza? Tudo será apagado para sempre.</p>
+<button onClick="{{ privExcluir }}" style="width: 100%; margin-top: 10px; border: 0; background: #A12B3C; color: #FFF7F4; border-radius: 24px; min-height: 48px; font-size: 15px; font-weight: 500">Sim, apagar tudo</button>
+<button onClick="{{ privDesistir }}" style="width: 100%; margin-top: 6px; border: 0; background: transparent; color: #6B2737; min-height: 44px; font-size: 14px">Não, quero continuar</button>
+</sc-if>
+<sc-if value="{{ privTemMsg }}" hint-placeholder-val="{{ false }}"><p style="margin: 10px 0 0; font-size: 13.5px; color: #4A2A31">{{ privMsg }}</p></sc-if>
+</div>
 </div>
 </sc-if>
 

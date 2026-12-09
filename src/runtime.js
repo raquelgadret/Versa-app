@@ -3,7 +3,7 @@
   'use strict';
 
   var STORE_KEY = 'versa:v1';
-  var TRANSIENT = ['typing', 'edit', 'exAberto', 'treinoSalvoMsg', 'sub', 'tab', 'draft', 'cicloEditando', 'cicloMes', 'agSel', 'agMes', 'lembAviso'];
+  var TRANSIENT = ['typing', 'edit', 'exAberto', 'treinoSalvoMsg', 'sub', 'tab', 'draft', 'cicloEditando', 'cicloMes', 'agSel', 'agMes', 'lembAviso', 'lembForm', 'evolForm', 'fotos', 'fotoAberta', 'privConfirma', 'privMsg'];
 
   function DCLogic(props) { this.props = props || {}; this.state = {}; }
   DCLogic.prototype.setState = function (patch) {
@@ -36,6 +36,7 @@
     return dayKey(m);
   }
   function save(state, bump) {
+    if (window.versaApagando) return;
     try {
       var o = {}, prevTs = 0;
       try { prevTs = (JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}).__ts || 0; } catch (e2) {}

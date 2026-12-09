@@ -431,7 +431,7 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
 <div style="padding: 24px 24px 28px">
 <div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 24px; overflow: hidden">
 <sc-for list="{{ menuPerfil }}" as="mp" hint-placeholder-count="5">
-<button style="width: 100%; display: flex; justify-content: space-between; align-items: center; background: transparent; border: 0; border-bottom: 1px solid #F1E6E0; padding: 17px 20px; font-size: 15px; color: #2E1B20; text-align: left">{{ mp }}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#75585D" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+<button onClick="{{ mp.open }}" style="width: 100%; display: flex; justify-content: space-between; align-items: center; background: transparent; border: 0; border-bottom: 1px solid #F1E6E0; padding: 17px 20px; font-size: 15px; color: #2E1B20; text-align: left">{{ mp.label }}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#75585D" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
 </sc-for>
 </div>
 </div>
@@ -440,7 +440,7 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
 <div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 22px; padding: 16px 18px">
 <div style="font-size: 12px; color: #75585D">Conta</div>
 <div style="font-size: 15px; font-weight: 500; margin-top: 2px; word-break: break-all">{{ contaEmail }}</div>
-<div style="font-size: 12.5px; color: #75585D; margin-top: 6px; line-height: 1.45">Seus dados ficam guardados com segurança na sua conta. Para apagar a conta, fale com a equipe VERSA.</div>
+<div style="font-size: 12.5px; color: #75585D; margin-top: 6px; line-height: 1.45">Seus dados ficam guardados com segurança na sua conta. Para ver o que guardamos ou apagar tudo, toque em Privacidade e meus dados.</div>
 <button onClick="{{ sairConta }}" style="margin-top: 12px; border: 1.5px solid #6B2737; background: transparent; color: #6B2737; border-radius: 20px; min-height: 42px; padding: 0 18px; font-size: 14px; font-weight: 500">Sair da conta</button>
 </div>
 </div>
@@ -477,6 +477,14 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
 </div>
 
 <sc-if value="{{ alimSugestao }}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{ cicloAlimOn }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px 24px 0">
+<button onClick="{{ abrirCiclo }}" style="width: 100%; text-align: left; border: 0; background: #6B2737; color: #FFF7F4; border-radius: 22px; padding: 14px 18px">
+<span style="display: block; font-size: 11px; letter-spacing: 2px; color: #F2D9D4; font-weight: 600">AJUSTE DO SEU CICLO HOJE · {{ cicloAlimTitulo }}</span>
+<span style="display: block; font-size: 14px; line-height: 1.5; margin-top: 4px">{{ cicloAlimTxt }}</span>
+</button>
+</div>
+</sc-if>
 <div style="padding: 16px 24px 0">
 <div style="background: #F7E8E4; border-radius: 22px; padding: 16px 18px; display: flex; gap: 12px">
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6B2737" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>
@@ -552,7 +560,7 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
 </sc-if>
 
 <sc-if value="{{ isTreino }}" hint-placeholder-val="{{ false }}">
-<sc-if value="{{ cicloTreinoMostra }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ treinoCicloDica }}" hint-placeholder-val="{{ false }}">
 <div style="padding: 18px 24px 0">
 <button onClick="{{ abrirCiclo }}" style="width: 100%; text-align: left; border: 0; background: #F7E8E4; border-radius: 20px; padding: 12px 16px; font-size: 13.5px; line-height: 1.45; color: #4A2A31">{{ cicloTreinoTxt }}</button>
 </div>
@@ -576,6 +584,21 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
 </div>
 
 <sc-if value="{{ treinoMontado }}" hint-placeholder-val="{{ true }}">
+<div style="padding: 14px 24px 0">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{ treinoLocais }}" as="tl" hint-placeholder-count="2">
+<button onClick="{{ tl.pick }}" aria-pressed="{{ tl.on }}" style="border: 1px solid #E2CFC6; border-radius: 20px; min-height: 42px; font-size: 13.5px; font-weight: 500; background: {{ tl.bg }}; color: {{ tl.fg }}">{{ tl.label }}</button>
+</sc-for>
+</div>
+</div>
+<sc-if value="{{ treinoLeveOn }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 12px 24px 0">
+<div style="background: #F7E8E4; border-radius: 20px; padding: 14px 16px">
+<div style="font-size: 14px; line-height: 1.5; color: #4A2A31">{{ treinoLeveTxt }}</div>
+<button onClick="{{ treinoLeveTroca }}" style="margin-top: 8px; border: 0; background: transparent; color: #6B2737; font-size: 14px; font-weight: 600; padding: 6px 0; min-height: 40px; text-decoration: underline">{{ treinoLeveBtn }}</button>
+</div>
+</div>
+</sc-if>
 <div style="padding: 16px 24px 0">
 <div style="background: #6B2737; color: #FFF7F4; border-radius: 28px; padding: 20px">
 <div style="font-size: 11px; letter-spacing: 2px; color: #F2D9D4; font-weight: 600">{{ treinoKicker }}</div>
@@ -596,6 +619,9 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
 <div style="padding: 20px 24px 28px">
 <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px"><h2 class="serif" style="margin: 0; font-size: 24px; font-weight: 500">Exercícios</h2><span style="font-size: 13px; color: #75585D">{{ exResumo }}</span></div>
 <p style="margin: 0 0 12px; font-size: 13px; color: #75585D">Toque na imagem para ver como fazer.</p>
+<sc-if value="{{ treinoCasaDica }}" hint-placeholder-val="{{ false }}">
+<div style="background: #F7E8E4; border-radius: 18px; padding: 12px 14px; margin-bottom: 12px; font-size: 13.5px; line-height: 1.5; color: #4A2A31">{{ treinoCasaTxt }}</div>
+</sc-if>
 <div style="display: flex; flex-direction: column; gap: 10px">
 <sc-for list="{{ exercicios }}" as="x" hint-placeholder-count="5">
 <div style="background: {{ x.card }}; border: 1px solid #ECDDD5; border-radius: 22px; padding: 12px">
@@ -763,6 +789,197 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
 </div>
 </sc-if>
 
+<sc-if value="{{ isLembretes }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ lembFormOff }}" hint-placeholder-val="{{ true }}">
+<div style="padding: 22px 24px 0">
+<div style="font-size: 15px; font-weight: 600; margin-bottom: 10px">Criar lembrete</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ lembTipos }}" as="lt" hint-placeholder-count="5">
+<button onClick="{{ lt.pick }}" style="border: 1px solid #E2CFC6; background: #FFFCFA; color: #2E1B20; border-radius: 20px; min-height: 44px; padding: 0 16px; font-size: 14.5px; font-weight: 500">{{ lt.label }}</button>
+</sc-for>
+</div>
+</div>
+<sc-if value="{{ lembVazio }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 18px 24px 28px">
+<div style="background: #F7E8E4; border-radius: 22px; padding: 16px 18px; font-size: 14px; line-height: 1.5; color: #4A2A31">Você ainda não tem lembretes. Comece pela pílula ou pela água: eu aviso na hora certa, todo dia, e você marca quando tomar.</div>
+</div>
+</sc-if>
+<sc-if value="{{ lembTem }}" hint-placeholder-val="{{ true }}">
+<div style="padding: 22px 24px 28px; display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{ lembLista }}" as="lm" hint-placeholder-count="2">
+<div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 22px; padding: 14px 16px">
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="width: 42px; height: 42px; border-radius: 50%; background: #F7E8E4; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0" aria-hidden="true">{{ lm.icone }}</span>
+<div style="flex: 1; min-width: 0">
+<div style="font-size: 15.5px; font-weight: 600">{{ lm.nome }}</div>
+<div style="font-size: 13px; color: #75585D; margin-top: 2px">{{ lm.horasTxt }}</div>
+<div style="font-size: 12.5px; color: #6B2737; margin-top: 2px; font-weight: 500">{{ lm.statusTxt }}</div>
+</div>
+</div>
+<sc-if value="{{ lm.marca }}" hint-placeholder-val="{{ true }}">
+<button onClick="{{ lm.marcar }}" aria-pressed="{{ lm.feito }}" style="width: 100%; margin-top: 12px; border: 1.5px solid #6B2737; background: {{ lm.marcaBg }}; color: {{ lm.marcaFg }}; border-radius: 22px; min-height: 46px; font-size: 15px; font-weight: 500">{{ lm.marcaTxt }}</button>
+</sc-if>
+<div style="display: flex; gap: 14px; margin-top: 8px">
+<button onClick="{{ lm.editar }}" style="border: 0; background: transparent; color: #6B2737; font-size: 14px; padding: 8px 0; min-height: 40px; text-decoration: underline">Editar</button>
+<button onClick="{{ lm.pausar }}" style="border: 0; background: transparent; color: #6B2737; font-size: 14px; padding: 8px 0; min-height: 40px; text-decoration: underline">{{ lm.pausarTxt }}</button>
+<button onClick="{{ lm.apagar }}" style="border: 0; background: transparent; color: #75585D; font-size: 14px; padding: 8px 0; min-height: 40px; text-decoration: underline">Apagar</button>
+</div>
+</div>
+</sc-for>
+<p style="margin: 4px 4px 0; font-size: 12.5px; line-height: 1.5; color: #75585D">Para os avisos chegarem, deixe a VERSA instalada na tela inicial e as notificações permitidas.</p>
+</div>
+</sc-if>
+</sc-if>
+<sc-if value="{{ lembFormOn }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 22px 24px 28px">
+<div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 22px; padding: 18px">
+<div class="serif" style="font-size: 22px">{{ lembFormTitulo }}</div>
+<label for="lembNome" style="display: block; font-size: 13.5px; font-weight: 600; margin: 14px 0 6px">Nome</label>
+<input id="lembNome" value="{{ lembFormNome }}" onChange="{{ onLembNome }}" placeholder="Ex.: Remédio da tireoide" maxlength="50" style="width: 100%; box-sizing: border-box; border: 1px solid #ECDDD5; background: #FFFCFA; border-radius: 16px; padding: 12px 14px; font-size: 16px; color: #2E1B20; min-height: 48px">
+<div style="font-size: 13.5px; font-weight: 600; margin: 14px 0 6px">Horários</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{ lembFormHoras }}" as="lh" hint-placeholder-count="1">
+<div style="display: flex; gap: 8px; align-items: center">
+<input id="{{ lh.id }}" type="time" aria-label="{{ lh.label }}" value="{{ lh.valor }}" onChange="{{ lh.onChange }}" style="width: 100%; box-sizing: border-box; border: 1px solid #ECDDD5; background: #FFFCFA; border-radius: 16px; padding: 12px 14px; font-size: 16px; color: #2E1B20; min-height: 48px; flex: 1">
+<sc-if value="{{ lh.podeRemover }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ lh.remover }}" aria-label="Tirar este horário" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: #F7E8E4; color: #6B2737; font-size: 20px; flex-shrink: 0">×</button>
+</sc-if>
+</div>
+</sc-for>
+</div>
+<button onClick="{{ lembAddHora }}" style="margin-top: 8px; border: 1.5px dashed #B98A92; background: transparent; color: #6B2737; border-radius: 20px; min-height: 42px; width: 100%; font-size: 14px">+ Outro horário</button>
+<sc-if value="{{ lembFormTemErro }}" hint-placeholder-val="{{ false }}"><p style="margin: 10px 0 0; font-size: 13.5px; color: #A12B3C">{{ lembFormErro }}</p></sc-if>
+<button onClick="{{ lembSalvar }}" style="width: 100%; margin-top: 14px; border: 0; background: #6B2737; color: #FFF7F4; border-radius: 24px; min-height: 48px; font-size: 15px; font-weight: 500">Salvar lembrete</button>
+<button onClick="{{ lembCancelar }}" style="width: 100%; margin-top: 6px; border: 0; background: transparent; color: #6B2737; min-height: 44px; font-size: 14px">Cancelar</button>
+</div>
+</div>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{ isEvolucao }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ evolFormOff }}" hint-placeholder-val="{{ true }}">
+<div style="padding: 22px 24px 0">
+<button onClick="{{ evolNovo }}" style="width: 100%; border: 0; background: #6B2737; color: #FFF7F4; border-radius: 24px; min-height: 48px; font-size: 15px; font-weight: 500">+ Registrar minhas medidas</button>
+</div>
+<sc-if value="{{ evolSemResumo }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 14px 24px 0">
+<div style="background: #F7E8E4; border-radius: 22px; padding: 16px 18px; font-size: 14px; line-height: 1.5; color: #4A2A31">Registre suas medidas uma vez por semana ou a cada 15 dias, sempre no mesmo horário. A fita métrica conta mais que a balança: às vezes o peso não muda e as roupas ficam folgadas.</div>
+</div>
+</sc-if>
+<sc-if value="{{ evolTemResumo }}" hint-placeholder-val="{{ true }}">
+<div style="padding: 18px 24px 0">
+<h2 class="serif" style="margin: 0 0 10px; font-size: 24px; font-weight: 500">Desde o começo</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ evolResumo }}" as="er" hint-placeholder-count="2">
+<div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 22px; padding: 12px 14px">
+<div style="font-size: 12px; color: #75585D">{{ er.nome }}</div>
+<div class="serif" style="font-size: 24px; margin-top: 2px">{{ er.valor }}</div>
+<div style="font-size: 12px; color: #6B2737; margin-top: 2px">{{ er.dif }}</div>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="padding: 16px 24px 0">
+<div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 22px; padding: 14px">
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{ evolMedidas }}" as="em" hint-placeholder-count="5">
+<button onClick="{{ em.pick }}" aria-pressed="{{ em.on }}" style="border: 1px solid #E2CFC6; background: {{ em.bg }}; color: {{ em.fg }}; border-radius: 16px; min-height: 36px; padding: 0 12px; font-size: 13px">{{ em.label }}</button>
+</sc-for>
+</div>
+<sc-if value="{{ evolTemGrafico }}" hint-placeholder-val="{{ true }}">
+<svg viewBox="0 0 300 110" width="100%" height="120" style="margin-top: 8px; display: block" aria-label="Gráfico da sua evolução">
+<path d="{{ evolLinha }}" fill="none" stroke="#84394A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+<path d="{{ evolPontos }}" fill="none" stroke="#6B2737" stroke-width="9" stroke-linecap="round"></path>
+</svg>
+</sc-if>
+<sc-if value="{{ evolGraficoVazio }}" hint-placeholder-val="{{ false }}"><p style="margin: 12px 4px 4px; font-size: 13px; color: #75585D">{{ evolGraficoTxt }}</p></sc-if>
+</div>
+</div>
+</sc-if>
+<div style="padding: 22px 24px 0">
+<h2 class="serif" style="margin: 0 0 4px; font-size: 24px; font-weight: 500">Minhas fotos</h2>
+<p style="margin: 0 0 10px; font-size: 13px; line-height: 1.45; color: #75585D">Ficam só no seu celular. Ninguém vê, nem a equipe VERSA.</p>
+<label for="fotoInput" style="display: flex; align-items: center; justify-content: center; border: 1.5px solid #6B2737; background: transparent; color: #6B2737; border-radius: 24px; min-height: 46px; font-size: 14.5px; font-weight: 500; cursor: pointer">+ Adicionar foto</label>
+<input id="fotoInput" type="file" accept="image/*" onChange="{{ onFoto }}" style="position: absolute; width: 1px; height: 1px; opacity: 0">
+<sc-if value="{{ fotosComparar }}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px">
+<div><img src="{{ fotoAntes.url }}" alt="Foto do começo" style="width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 18px; display: block"><div style="font-size: 12px; color: #75585D; text-align: center; margin-top: 4px">Antes · {{ fotoAntes.data }}</div></div>
+<div><img src="{{ fotoAgora.url }}" alt="Foto mais recente" style="width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 18px; display: block"><div style="font-size: 12px; color: #75585D; text-align: center; margin-top: 4px">Agora · {{ fotoAgora.data }}</div></div>
+</div>
+</sc-if>
+<sc-if value="{{ fotosTem }}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 12px">
+<sc-for list="{{ fotosLista }}" as="fo" hint-placeholder-count="4">
+<button onClick="{{ fo.abrir }}" aria-label="Abrir foto de {{ fo.data }}" style="border: 0; padding: 0; background: transparent"><img src="{{ fo.url }}" alt="" style="width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 12px; display: block"></button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ fotoAbertaOn }}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: 12px; background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 22px; padding: 10px">
+<img src="{{ fotoAbertaUrl }}" alt="Foto de {{ fotoAbertaData }}" style="width: 100%; border-radius: 14px; display: block">
+<div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px">
+<span style="font-size: 13px; color: #75585D">{{ fotoAbertaData }}</span>
+<span><button onClick="{{ apagarFoto }}" style="border: 0; background: transparent; color: #A12B3C; font-size: 14px; min-height: 40px; padding: 0 8px">Apagar</button><button onClick="{{ fecharFoto }}" style="border: 0; background: transparent; color: #6B2737; font-size: 14px; font-weight: 600; min-height: 40px; padding: 0 8px">Fechar</button></span>
+</div>
+</div>
+</sc-if>
+</div>
+<sc-if value="{{ evolTemHist }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 22px 24px 28px">
+<h2 class="serif" style="margin: 0 0 10px; font-size: 24px; font-weight: 500">Histórico</h2>
+<div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 22px; overflow: hidden">
+<sc-for list="{{ evolHist }}" as="eh" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #F3E8E3">
+<div style="flex: 1; min-width: 0"><div style="font-size: 13.5px; font-weight: 600">{{ eh.data }}</div><div style="font-size: 13px; color: #4A2A31; margin-top: 2px; line-height: 1.4">{{ eh.txt }}</div></div>
+<button onClick="{{ eh.apagar }}" aria-label="Apagar registro de {{ eh.data }}" style="border: 0; background: transparent; color: #75585D; font-size: 13px; min-height: 40px; text-decoration: underline">Apagar</button>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+</sc-if>
+<sc-if value="{{ evolFormOn }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 22px 24px 28px">
+<div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 22px; padding: 18px">
+<div class="serif" style="font-size: 22px">Minhas medidas</div>
+<p style="margin: 4px 0 0; font-size: 13px; line-height: 1.45; color: #75585D">Preencha só o que quiser. O peso é opcional.</p>
+<label for="evData" style="display: block; font-size: 13.5px; font-weight: 600; margin: 14px 0 6px">Data</label>
+<input id="evData" type="date" max="{{ evolHoje }}" value="{{ evolData }}" onChange="{{ onEvolData }}" style="width: 100%; box-sizing: border-box; border: 1px solid #ECDDD5; background: #FFFCFA; border-radius: 16px; padding: 12px 14px; font-size: 16px; color: #2E1B20; min-height: 48px">
+<sc-for list="{{ evolCampos }}" as="ec" hint-placeholder-count="5">
+<label for="{{ ec.id }}" style="display: block; font-size: 13.5px; font-weight: 600; margin: 12px 0 6px">{{ ec.nome }}</label>
+<input id="{{ ec.id }}" inputmode="decimal" value="{{ ec.valor }}" onChange="{{ ec.onChange }}" placeholder="{{ ec.ph }}" style="width: 100%; box-sizing: border-box; border: 1px solid #ECDDD5; background: #FFFCFA; border-radius: 16px; padding: 12px 14px; font-size: 16px; color: #2E1B20; min-height: 48px">
+</sc-for>
+<button onClick="{{ evolSalvar }}" style="width: 100%; margin-top: 16px; border: 0; background: #6B2737; color: #FFF7F4; border-radius: 24px; min-height: 48px; font-size: 15px; font-weight: 500">Salvar</button>
+<button onClick="{{ evolCancelar }}" style="width: 100%; margin-top: 6px; border: 0; background: transparent; color: #6B2737; min-height: 44px; font-size: 14px">Cancelar</button>
+</div>
+</div>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{ isPrivacidade }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 22px 24px 0; display: flex; flex-direction: column; gap: 10px">
+<div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 22px; padding: 16px 18px"><div style="font-size: 15px; font-weight: 600">O que a VERSA guarda</div><p style="margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: #4A2A31">Seu nome, e-mail, avaliação, agenda, metas, treinos, humor, ciclo, lembretes e medidas. Tudo só para te acompanhar.</p></div>
+<div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 22px; padding: 16px 18px"><div style="font-size: 15px; font-weight: 600">Onde fica</div><p style="margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: #4A2A31">No seu celular e numa cópia protegida na sua conta, para você não perder nada se trocar de aparelho. As fotos ficam só no celular.</p></div>
+<div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 22px; padding: 16px 18px"><div style="font-size: 15px; font-weight: 600">O que nunca fazemos</div><p style="margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: #4A2A31">Não vendemos nem compartilhamos seus dados com ninguém, e não usamos para propaganda.</p></div>
+<a href="privacidade.html" target="_blank" rel="noopener" style="display: flex; align-items: center; justify-content: center; text-decoration: none; border: 1.5px solid #6B2737; background: transparent; color: #6B2737; border-radius: 24px; min-height: 46px; font-size: 14.5px; font-weight: 500">Ler a política de privacidade completa</a>
+</div>
+<div style="padding: 22px 24px 28px">
+<div style="background: #FFFCFA; border: 1px solid #ECDDD5; border-radius: 22px; padding: 16px 18px">
+<div style="font-size: 15px; font-weight: 600">Excluir minha conta</div>
+<p style="margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: #4A2A31">Apaga sua conta e todos os seus dados, no celular e na nuvem. Não dá para desfazer.</p>
+<sc-if value="{{ privConfirmaOff }}" hint-placeholder-val="{{ true }}">
+<button onClick="{{ privPedir }}" style="width: 100%; margin-top: 12px; border: 1.5px solid #A12B3C; background: transparent; color: #A12B3C; border-radius: 24px; min-height: 46px; font-size: 14.5px; font-weight: 500">Excluir minha conta e meus dados</button>
+</sc-if>
+<sc-if value="{{ privConfirmaOn }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 12px 0 0; font-size: 14px; font-weight: 600; color: #A12B3C">Tem certeza? Tudo será apagado para sempre.</p>
+<button onClick="{{ privExcluir }}" style="width: 100%; margin-top: 10px; border: 0; background: #A12B3C; color: #FFF7F4; border-radius: 24px; min-height: 48px; font-size: 15px; font-weight: 500">Sim, apagar tudo</button>
+<button onClick="{{ privDesistir }}" style="width: 100%; margin-top: 6px; border: 0; background: transparent; color: #6B2737; min-height: 44px; font-size: 14px">Não, quero continuar</button>
+</sc-if>
+<sc-if value="{{ privTemMsg }}" hint-placeholder-val="{{ false }}"><p style="margin: 10px 0 0; font-size: 13.5px; color: #4A2A31">{{ privMsg }}</p></sc-if>
+</div>
+</div>
+</sc-if>
+
 <sc-if value="{{ isEncerrar }}" hint-placeholder-val="{{ false }}">
 <div style="padding: 22px 24px 28px">
 <div style="background: transparent; padding: 0">
@@ -906,7 +1123,7 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
   'use strict';
 
   var STORE_KEY = 'versa:v1';
-  var TRANSIENT = ['typing', 'edit', 'exAberto', 'treinoSalvoMsg', 'sub', 'tab', 'draft', 'cicloEditando', 'cicloMes', 'agSel', 'agMes', 'lembAviso'];
+  var TRANSIENT = ['typing', 'edit', 'exAberto', 'treinoSalvoMsg', 'sub', 'tab', 'draft', 'cicloEditando', 'cicloMes', 'agSel', 'agMes', 'lembAviso', 'lembForm', 'evolForm', 'fotos', 'fotoAberta', 'privConfirma', 'privMsg'];
 
   function DCLogic(props) { this.props = props || {}; this.state = {}; }
   DCLogic.prototype.setState = function (patch) {
@@ -939,6 +1156,7 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
     return dayKey(m);
   }
   function save(state, bump) {
+    if (window.versaApagando) return;
     try {
       var o = {}, prevTs = 0;
       try { prevTs = (JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}).__ts || 0; } catch (e2) {}
@@ -1135,7 +1353,7 @@ class VersaApp extends DCLogic {
     const exDone = {};
     for (let i = 0; i < 0; i++) for (let j = 0; j < 7; j++) if (i % 2 === 0 || j < 4) exDone[i + '-' + j] = true;
     this.state = {
-      ciclo: { inicio: null, duracao: 28, menstr: 5, hist: [] }, cicloSetup: { data: '', duracao: 28, menstr: 5 }, cicloEditando: false, cicloMes: 0, agDatas: {}, agSel: null, agMes: 0, lembretes: true, lembAviso: '',
+      ciclo: { inicio: null, duracao: 28, menstr: 5, hist: [] }, cicloSetup: { data: '', duracao: 28, menstr: 5 }, cicloEditando: false, cicloMes: 0, agDatas: {}, agSel: null, agMes: 0, lembretes: true, lembAviso: '', lembs: [], tomadas: {}, lembForm: null, evol: [], evolForm: null, evolMedida: 'cintura', fotos: [], fotoAberta: null, treinoLocal: null, treinoNormalEm: '', privConfirma: false, privMsg: '',
       tab: 'inicio', sub: null, mood: null, closed: false, gratidao: '', ciAgenda: null,
       d: hojeIdx, days: days, edit: {}, semSel: hojeIdx,
       inicio: Date.now(), av: { nome: '', idade: '', profissao: '', objetivos: ['Emagrecer'], local: 'Academia', nivel: 'Iniciante', apoio: [], conte: '' }, avFeita: false,
@@ -1287,8 +1505,163 @@ class VersaApp extends DCLogic {
       this.setState({ typing: false, msgs: this.state.msgs.concat([{ from: 'v', text: this.resposta(texto, topic) }]) });
     }, 1100);
   }
+  /* ---------- Lembretes do dia a dia (pílula, água, remédio, vitamina) ---------- */
+  lembVals(s, set) {
+    const pad = (n) => String(n).padStart(2, '0');
+    const now = new Date();
+    const hk = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+    const hhmm = pad(now.getHours()) + ':' + pad(now.getMinutes());
+    const TIPOS = {
+      pilula: { label: 'Pílula', nome: 'Pílula anticoncepcional', horas: ['08:00'], marca: true, icone: '💊' },
+      agua: { label: 'Água', nome: 'Beber água', horas: ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00'], marca: false, icone: '💧' },
+      remedio: { label: 'Remédio', nome: '', horas: ['08:00'], marca: true, icone: '💊' },
+      vitamina: { label: 'Vitamina', nome: 'Vitamina', horas: ['09:00'], marca: true, icone: '🌿' },
+      outro: { label: 'Outro', nome: '', horas: ['09:00'], marca: false, icone: '🔔' }
+    };
+    const lembs = s.lembs || [];
+    const tomHoje = (s.tomadas || {})[hk] || {};
+    const f = s.lembForm;
+    const setF = (o) => set({ lembForm: Object.assign({}, this.state.lembForm, o) });
+    const novo = (tipo) => { const t = TIPOS[tipo]; set({ lembForm: { id: null, tipo, nome: t.nome, horas: t.horas.slice(), erro: '' } }); };
+    const salvar = () => {
+      const ff = this.state.lembForm; if (!ff) return;
+      const nome = (ff.nome || '').trim(), horas = (ff.horas || []).filter((h) => /^\d\d:\d\d$/.test(h)).sort();
+      if (!nome) return setF({ erro: 'Dê um nome para o lembrete. Ex.: Remédio da tireoide' });
+      if (!horas.length) return setF({ erro: 'Escolha pelo menos um horário.' });
+      const item = { id: ff.id || ('l' + Date.now()), tipo: ff.tipo, nome, horas: horas.filter((h, i) => horas.indexOf(h) === i), ativo: true };
+      const lista = (this.state.lembs || []).filter((x) => x.id !== item.id).concat([item]);
+      const patch = { lembs: lista, lembForm: null };
+      if (!this.state.lembretes) patch.lembretes = true;
+      set(patch);
+      if (window.versaPedirAvisos) window.versaPedirAvisos();
+    };
+    const marcar = (id) => {
+      const tom = Object.assign({}, this.state.tomadas || {});
+      const dia = Object.assign({}, tom[hk] || {}); if (dia[id]) delete dia[id]; else dia[id] = true;
+      tom[hk] = dia;
+      Object.keys(tom).forEach((k) => { if (k < hk && (new Date(hk) - new Date(k)) > 40 * 864e5) delete tom[k]; });
+      set({ tomadas: tom });
+    };
+    const lista = lembs.map((x) => {
+      const t = TIPOS[x.tipo] || TIPOS.outro;
+      const prox = x.horas.filter((h) => h >= hhmm)[0];
+      const feito = !!tomHoje[x.id];
+      return {
+        id: x.id, icone: t.icone, nome: x.nome,
+        horasTxt: x.horas.length > 3 ? x.horas.length + ' vezes por dia, das ' + x.horas[0] + ' às ' + x.horas[x.horas.length - 1] : x.horas.join(' · '),
+        ativo: x.ativo !== false, pausado: x.ativo === false,
+        marca: t.marca, feito, naoFeito: !feito, marcaTxt: feito ? 'Tomei hoje ✓' : 'Marcar que tomei',
+        marcaBg: feito ? '#6B2737' : '#FFFCFA', marcaFg: feito ? '#FFF7F4' : '#6B2737',
+        statusTxt: x.ativo === false ? 'Pausado' : (prox ? 'Próximo: ' + prox : 'Amanhã às ' + x.horas[0]),
+        marcar: () => marcar(x.id),
+        editar: () => set({ lembForm: { id: x.id, tipo: x.tipo, nome: x.nome, horas: x.horas.slice(), erro: '' } }),
+        pausar: () => set({ lembs: (this.state.lembs || []).map((y) => y.id === x.id ? Object.assign({}, y, { ativo: y.ativo === false }) : y) }),
+        pausarTxt: x.ativo === false ? 'Ligar' : 'Pausar',
+        apagar: () => set({ lembs: (this.state.lembs || []).filter((y) => y.id !== x.id), lembForm: null })
+      };
+    });
+    const pil = lembs.find((x) => x.tipo === 'pilula' && x.ativo !== false);
+    return {
+      isLembretes: s.sub === 'lembretes',
+      abrirLembretes: () => set({ tab: 'inicio', sub: 'lembretes', lembForm: null }),
+      lembTipos: Object.keys(TIPOS).map((k) => ({ label: TIPOS[k].icone + ' ' + TIPOS[k].label, pick: () => novo(k) })),
+      lembLista: lista, lembTem: lista.length > 0, lembVazio: lista.length === 0,
+      lembFormOn: !!f, lembFormOff: !f,
+      lembFormTitulo: f ? (f.id ? 'Editar lembrete' : 'Novo lembrete: ' + (TIPOS[f.tipo] || TIPOS.outro).label.toLowerCase()) : '',
+      lembFormNome: f ? f.nome : '', lembFormErro: f ? (f.erro || '') : '', lembFormTemErro: !!(f && f.erro),
+      onLembNome: (e) => setF({ nome: e.target.value, erro: '' }),
+      lembFormHoras: f ? f.horas.map((h, i) => ({ id: 'lh' + i, valor: h, label: 'Horário ' + (i + 1),
+        onChange: (e) => { const hs = this.state.lembForm.horas.slice(); hs[i] = e.target.value; setF({ horas: hs, erro: '' }); },
+        remover: () => setF({ horas: this.state.lembForm.horas.filter((_, j) => j !== i) }), podeRemover: f.horas.length > 1 })) : [],
+      lembAddHora: () => { const hs = this.state.lembForm.horas.slice(); hs.push(hs.length ? hs[hs.length - 1] : '08:00'); setF({ horas: hs }); },
+      lembSalvar: salvar, lembCancelar: () => set({ lembForm: null }),
+      lembPilulaHoje: pil ? { feito: !!tomHoje[pil.id], hora: pil.horas[0], id: pil.id } : null,
+      lembMarcarId: marcar
+    };
+  }
+  /* ---------- Minha evolução ---------- */
+  evolVals(s, set) {
+    const pad = (n) => String(n).padStart(2, '0');
+    const now = new Date();
+    const hk = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+    const fmt = (k) => { const p = k.split('-'); return p[2] + '/' + p[1] + '/' + p[0].slice(2); };
+    const CAMPOS = [['peso', 'Peso', 'kg', 'opcional'], ['cintura', 'Cintura', 'cm', ''], ['quadril', 'Quadril', 'cm', ''], ['braco', 'Braço', 'cm', ''], ['coxa', 'Coxa', 'cm', '']];
+    const reg = (s.evol || []).slice().sort((a, b) => a.data.localeCompare(b.data));
+    const num = (v) => { const n = parseFloat(String(v || '').replace(',', '.')); return isFinite(n) && n > 0 ? n : null; };
+    const br = (n) => (Math.round(n * 10) / 10).toString().replace('.', ',');
+    const f = s.evolForm;
+    const setF = (o) => set({ evolForm: Object.assign({}, this.state.evolForm, o) });
+    const novo = () => { const ult = reg[reg.length - 1] || {}; set({ evolForm: { data: hk, peso: '', cintura: '', quadril: '', braco: '', coxa: '', ph: ult } }); };
+    const salvar = () => {
+      const ff = this.state.evolForm; if (!ff) return;
+      const r = { data: ff.data || hk }; let algum = false;
+      CAMPOS.forEach((c) => { const n = num(ff[c[0]]); if (n) { r[c[0]] = n; algum = true; } });
+      if (!algum) return set({ evolForm: null });
+      const lista = (this.state.evol || []).filter((x) => x.data !== r.data).concat([r]);
+      set({ evol: lista, evolForm: null, evolMedida: this.state.evolMedida || 'cintura' });
+    };
+    // diferença desde o início, com carinho
+    const resumo = [];
+    CAMPOS.forEach((c) => {
+      const vals = reg.filter((x) => num(x[c[0]]));
+      if (vals.length < 1) return;
+      const ini = vals[0][c[0]], ult = vals[vals.length - 1][c[0]], d = ult - ini;
+      resumo.push({ nome: c[1], valor: br(ult) + ' ' + c[2],
+        dif: vals.length < 2 ? 'Primeiro registro' : (Math.abs(d) < 0.05 ? 'Igual ao início' : (d < 0 ? '−' : '+') + br(Math.abs(d)) + ' ' + c[2] + ' desde ' + fmt(vals[0].data)) });
+    });
+    // gráfico simples
+    const med = s.evolMedida || 'cintura';
+    const pts = reg.filter((x) => num(x[med])).map((x) => ({ d: x.data, v: x[med] }));
+    const W = 300, H = 110;
+    let linha = '', pontos = [];
+    if (pts.length) {
+      const vs = pts.map((p) => p.v), mn = Math.min(...vs), mx = Math.max(...vs), amp = (mx - mn) || 1;
+      pontos = pts.map((p, i) => ({ x: pts.length === 1 ? W / 2 : 12 + i * (W - 24) / (pts.length - 1), y: 14 + (H - 28) * (1 - (p.v - mn) / amp), r: 4 }));
+      linha = pontos.map((q, i) => (i ? 'L' : 'M') + q.x.toFixed(1) + ' ' + q.y.toFixed(1)).join(' ');
+    }
+    const fotos = (s.fotos || []).slice().sort((a, b) => a.data.localeCompare(b.data));
+    const fa = s.fotoAberta ? fotos.find((x) => x.id === s.fotoAberta) : null;
+    return {
+      isEvolucao: s.sub === 'evolucao',
+      abrirEvolucao: () => set({ tab: 'inicio', sub: 'evolucao', evolForm: null, fotoAberta: null }),
+      evolNovo: novo, evolFormOn: !!f, evolFormOff: !f,
+      evolCampos: f ? CAMPOS.map((c) => ({ id: 'ev-' + c[0], nome: c[1] + ' (' + c[2] + ')' + (c[3] ? ' · ' + c[3] : ''), valor: f[c[0]] || '',
+        ph: f.ph && f.ph[c[0]] ? 'Último: ' + br(f.ph[c[0]]) : '', onChange: (e) => setF({ [c[0]]: e.target.value }) })) : [],
+      evolData: f ? f.data : hk, onEvolData: (e) => setF({ data: e.target.value }), evolHoje: hk,
+      evolSalvar: salvar, evolCancelar: () => set({ evolForm: null }),
+      evolResumo: resumo, evolTemResumo: resumo.length > 0, evolSemResumo: resumo.length === 0,
+      evolMedidas: CAMPOS.map((c) => ({ label: c[1], on: med === c[0], pick: () => set({ evolMedida: c[0] }),
+        bg: med === c[0] ? '#6B2737' : '#FFFCFA', fg: med === c[0] ? '#FFF7F4' : '#4A2A31' })),
+      evolLinha: linha, evolPontos: pontos.map((q) => 'M' + q.x.toFixed(1) + ' ' + q.y.toFixed(1) + ' h0').join(' '), evolTemGrafico: pts.length > 1, evolGraficoVazio: pts.length < 2,
+      evolGraficoTxt: pts.length ? 'Faça mais um registro para ver sua linha.' : 'Ainda sem registros dessa medida.',
+      evolHist: reg.slice().reverse().map((x) => ({ data: fmt(x.data),
+        txt: CAMPOS.filter((c) => num(x[c[0]])).map((c) => c[1] + ' ' + br(x[c[0]]) + ' ' + c[2]).join(' · '),
+        apagar: () => set({ evol: (this.state.evol || []).filter((y) => y.data !== x.data) }) })),
+      evolTemHist: reg.length > 0,
+      fotosLista: fotos.map((x) => ({ id: x.id, url: x.url, data: fmt(x.data), abrir: () => set({ fotoAberta: x.id }) })),
+      fotosTem: fotos.length > 0, fotosComparar: fotos.length > 1,
+      fotoAntes: fotos[0] ? { url: fotos[0].url, data: fmt(fotos[0].data) } : { url: '', data: '' },
+      fotoAgora: fotos.length ? { url: fotos[fotos.length - 1].url, data: fmt(fotos[fotos.length - 1].data) } : { url: '', data: '' },
+      fotoAbertaOn: !!fa, fotoAbertaUrl: fa ? fa.url : '', fotoAbertaData: fa ? fmt(fa.data) : '',
+      fecharFoto: () => set({ fotoAberta: null }),
+      apagarFoto: () => { const id = this.state.fotoAberta; if (window.versaFotos) window.versaFotos.apagar(id); set({ fotoAberta: null }); },
+      onFoto: (e) => { const fl = e.target.files && e.target.files[0]; if (fl && window.versaFotos) window.versaFotos.adicionar(fl); e.target.value = ''; }
+    };
+  }
+  /* ---------- Privacidade ---------- */
+  privVals(s, set) {
+    return {
+      isPrivacidade: s.sub === 'privacidade',
+      abrirPrivacidade: () => set({ tab: 'perfil', sub: 'privacidade', privConfirma: false, privMsg: '' }),
+      privConfirmaOn: !!s.privConfirma, privConfirmaOff: !s.privConfirma,
+      privPedir: () => set({ privConfirma: true }), privDesistir: () => set({ privConfirma: false }),
+      privExcluir: () => { set({ privMsg: 'Apagando seus dados...' }); if (window.versaExcluirConta) window.versaExcluirConta().then((m) => { if (m) set({ privMsg: m }); }); },
+      privMsg: s.privMsg || '', privTemMsg: !!s.privMsg,
+      privTemConta: !!window.versaContaEmail
+    };
+  }
   homeVals(s, set, x) {
-    const c = this.cicloVals(s, set), a = this.agendaVals(s, set);
+    const c = this.cicloVals(s, set), a = this.agendaVals(s, set), lb = this.lembVals(s, set), ev = this.evolVals(s, set), pv = this.privVals(s, set);
     const pad = (n) => String(n).padStart(2, '0');
     const now = new Date();
     const hhmm = pad(now.getHours()) + ':' + pad(now.getMinutes());
@@ -1306,7 +1679,9 @@ class VersaApp extends DCLogic {
       ciclo: 'M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z',
       auto: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z',
       lua: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',
-      eu: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1-4 4-6 8-6s7 2 8 6'
+      eu: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1-4 4-6 8-6s7 2 8 6',
+      sino: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',
+      evol: 'M4 19h16M6 15l4-4 3 3 5-6'
     };
     const irRotina = () => set({ tab: 'rotina', sub: null, agSel: null, agMes: 0, d: wd });
     const pct = x.tTot ? Math.round(100 * x.tFeitas / x.tTot) : 0;
@@ -1316,14 +1691,17 @@ class VersaApp extends DCLogic {
       { rotulo: 'Treino de hoje', texto: x.treinoHoje ? 'Treino de ' + x.treinoHoje[0].toLowerCase() + ' + cardio' : 'Descanso ativo', icon: I.treino, open: () => set({ sub: 'treino', d: wd }), temBarra: false, pct: '0%' },
       { rotulo: 'Meu ciclo', texto: c.cicloTem ? c.cicloDiaTxt + ' · ' + c.cicloFaseNome : 'Registrar minha menstruação', icon: I.ciclo, open: c.abrirCiclo, temBarra: false, pct: '0%' }
     ];
+    const pl = lb.lembPilulaHoje;
+    if (pl) resumoDia.splice(1, 0, { rotulo: 'Pílula de hoje', texto: pl.feito ? 'Tomada ✓' : 'Tomar às ' + pl.hora + ' · toque quando tomar', icon: I.sino, open: () => lb.lembMarcarId(pl.id), temBarra: false, pct: '0%' });
     if (!s.avFeita) resumoDia.push({ rotulo: 'Vamos nos conhecer?', texto: 'Fazer minha avaliação (2 min)', icon: I.eu, open: () => set({ tab: 'perfil', sub: 'avaliacao' }), temBarra: false, pct: '0%' });
     const atalhos = [
       ['Agenda', I.agenda, irRotina], ['Alimentação', I.alim, () => set({ sub: 'alimentacao', d: wd })], ['Treino', I.treino, () => set({ sub: 'treino', d: wd })],
-      ['Meu ciclo', I.ciclo, c.abrirCiclo], ['Autocuidado', I.auto, () => set({ sub: 'autocuidado', d: wd })], ['Encerrar o dia', I.lua, () => set({ sub: 'encerrar' })]
+      ['Meu ciclo', I.ciclo, c.abrirCiclo], ['Lembretes', I.sino, lb.abrirLembretes], ['Minha evolução', I.evol, ev.abrirEvolucao],
+      ['Autocuidado', I.auto, () => set({ sub: 'autocuidado', d: wd })], ['Encerrar o dia', I.lua, () => set({ sub: 'encerrar' })]
     ].map((v) => ({ title: v[0], icon: v[1], open: v[2] }));
     const SEM = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
     const MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-    return Object.assign({}, c, a, {
+    return Object.assign({}, c, a, lb, ev, pv, {
       agCalHome: a.agCal.map((cc) => cc.vazio ? cc : Object.assign({}, cc, { pick: () => { cc.pick(); set({ tab: 'rotina', sub: null }); } })),
       resumoDia, atalhos, dataHoje: SEM[wd] + ', ' + now.getDate() + ' de ' + MES[now.getMonth()],
       isEncerrar: s.sub === 'encerrar',
@@ -1520,6 +1898,11 @@ class VersaApp extends DCLogic {
       cicloHomeBtn: tem ? 'Ver meu ciclo' : 'Começar agora',
       cicloTreinoTxt: F && !atraso ? F.nome + ': ' + F.treino : '',
       cicloTreinoMostra: !!(F && !atraso),
+      cicloFaseKey: atraso ? null : fase, cicloTPM: !!(tem && !atraso && fase === 'lutea' && day >= L - 3),
+      cicloAlimOn: !!(F && !atraso), cicloAlimTitulo: F && !atraso ? (fase === 'lutea' && day >= L - 3 ? 'TPM' : F.nome).toUpperCase() : '',
+      cicloAlimTxt: F && !atraso ? (fase === 'menstrual' ? 'Hoje vale caprichar no ferro: feijão, carne magra ou ovo no almoço, e uma laranja de sobremesa para ajudar a absorver. Chá quente e menos sal ajudam na cólica.'
+        : (fase === 'lutea' && day >= L - 3) ? 'Vontade de doce é normal agora. Pode incluir 2 quadradinhos de chocolate 70% no lanche, sem culpa. Menos sal e mais água ajudam no inchaço.'
+        : F.alim) : '',
       abrirCiclo: () => set({ tab: 'inicio', sub: 'ciclo' }),
       cicloMesTitulo: MESES[base.getMonth()] + ' ' + base.getFullYear(),
       cicloCelulas: cel,
@@ -1735,12 +2118,56 @@ class VersaApp extends DCLogic {
         ['Cadeira abdutora', '3 séries de 15', 'Abra as pernas contra a resistência e volte controlando o movimento.']]],
       null, null
     ];
-    const dp = plano[s.d];
-    const exList = dp ? dp[1].concat([CARDIO]) : [];
+    const planoCasa = [
+      ['Superiores', [
+        ['Flexão com joelhos no chão', '3 séries de 10', 'Mãos um pouco mais abertas que os ombros, joelhos no chão. Desça o peito até perto do chão e empurre de volta, abdômen firme.'],
+        ['Tríceps na cadeira', '3 séries de 12', 'Mãos na borda de uma cadeira firme, pernas à frente. Dobre os cotovelos para trás e suba.'],
+        ['Remada com mochila', '3 séries de 12', 'Coloque livros numa mochila. Tronco inclinado, puxe a mochila até a barriga apertando as costas.'],
+        ['Desenvolvimento com garrafas', '3 séries de 12', 'Uma garrafa de água em cada mão, empurre acima da cabeça e desça até a altura das orelhas.'],
+        ['Prancha', '3 séries de 30 segundos', 'Antebraços no chão, corpo reto da cabeça aos pés. Se cansar, apoie os joelhos.']]],
+      ['Glúteos', [
+        ['Ponte de glúteo', '4 séries de 15', 'Deitada, pés no chão. Suba o quadril apertando o bumbum e segure 2 segundos no alto.'],
+        ['Agachamento sumô com mochila', '3 séries de 15', 'Pés afastados e virados para fora, abrace a mochila e desça com o tronco reto.'],
+        ['Coice em quatro apoios', '3 séries de 15 cada perna', 'De quatro, leve uma perna para trás e para cima sem arquear a lombar.'],
+        ['Abdução deitada de lado', '3 séries de 15 cada perna', 'Deitada de lado, suba a perna de cima devagar, sem girar o quadril.'],
+        ['Afundo alternado', '3 séries de 10 cada perna', 'Um passo à frente, desça até os joelhos formarem 90 graus e volte.']]],
+      ['Inferiores', [
+        ['Agachamento livre', '4 séries de 15', 'Pés na largura dos ombros, desça como quem vai sentar numa cadeira.'],
+        ['Afundo para trás', '3 séries de 10 cada perna', 'Dê um passo para trás e desça devagar, tronco reto.'],
+        ['Cadeira na parede', '3 séries de 30 segundos', 'Costas na parede, desça até as coxas ficarem quase paralelas ao chão e segure.'],
+        ['Panturrilha no degrau', '3 séries de 20', 'Ponta dos pés num degrau, suba e desça devagar segurando no corrimão.'],
+        ['Ponte com uma perna', '3 séries de 10 cada perna', 'Como a ponte de glúteo, mas com uma perna esticada no ar.']]],
+      ['Costas, ombros e abdômen', [
+        ['Remada com mochila', '3 séries de 12', 'Tronco inclinado, puxe a mochila até a barriga apertando as costas.'],
+        ['Super-homem', '3 séries de 12', 'Deitada de barriga para baixo, levante braços e pernas juntos e segure 2 segundos.'],
+        ['Elevação lateral com garrafas', '3 séries de 12', 'Suba as garrafas pelas laterais até a altura dos ombros.'],
+        ['Abdominal no chão', '3 séries de 15', 'Tire as escápulas do chão contraindo o abdômen, sem puxar o pescoço.'],
+        ['Prancha lateral', '3 séries de 20 segundos cada lado', 'Apoiada num antebraço, quadril alto. Se cansar, apoie o joelho de baixo.']]],
+      ['Glúteos e posterior', [
+        ['Ponte de glúteo com pausa', '4 séries de 12', 'Suba o quadril e segure 3 segundos no alto apertando o bumbum.'],
+        ['Agachamento búlgaro na cadeira', '3 séries de 10 cada perna', 'Pé de trás apoiado na cadeira, desça com o tronco levemente inclinado.'],
+        ['Stiff com mochila', '3 séries de 12', 'Pernas quase esticadas, desça a mochila rente às pernas com a coluna reta.'],
+        ['Coice em quatro apoios', '3 séries de 15 cada perna', 'Leve a perna para trás e para cima sem arquear a lombar.'],
+        ['Abdução deitada de lado', '3 séries de 15 cada perna', 'Suba a perna de cima devagar, sem girar o quadril.']]],
+      null, null
+    ];
+    const CARDIO_CASA = ['Cardio', '30 minutos · caminhada, dança ou escada', 'Pode dividir: 15 minutos de manhã e 15 à noite. Vale caminhada na rua, dançar na sala, subir escadas ou polichinelos.'];
+    const local = s.treinoLocal || (s.av && s.av.local === 'Em casa' ? 'Em casa' : 'Academia');
+    const emCasa = local === 'Em casa';
+    const cv = this.cicloVals(s, set);
+    const hkT = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
+    const faseLeve = s.d === hojeIdx && (cv.cicloFaseKey === 'menstrual' || cv.cicloTPM);
+    const leve = faseLeve && s.treinoNormalEm !== hkT;
+    const motivoLeve = cv.cicloFaseKey === 'menstrual' ? 'você está menstruada' : 'a menstruação está chegando';
+    const aliviar = (e) => [e[0], e[1].replace(/^(\d) séries/, (m, n) => Math.max(2, +n - 1) + ' séries') + ' · carga mais leve', e[2]];
+    const CARDIO_LEVE = ['Cardio leve', '30 minutos · caminhada tranquila', 'Hoje é caminhada leve ou bicicleta tranquila. Com cólica forte, troque por alongamento e descanse sem culpa.'];
+    const dp = (emCasa ? planoCasa : plano)[s.d];
+    const cardioDia = leve ? CARDIO_LEVE : (emCasa ? CARDIO_CASA : CARDIO);
+    const exList = dp ? (leve ? dp[1].map(aliviar) : dp[1]).concat([cardioDia]) : [];
     const exercicios = exList.map((e, i) => {
       const key = s.d + '-' + i, done = !!s.exDone[key], aberto = s.exAberto === key;
       return { nome: e[0], series: e[1], dica: e[2], done, aberto, dot: done ? '#84394A' : 'transparent',
-        card: e === CARDIO ? '#F7E8E4' : '#FFFCFA',
+        card: e === cardioDia ? '#F7E8E4' : '#FFFCFA',
         videoLabel: (aberto ? 'Fechar' : 'Ver') + ' execução de ' + e[0], checkLabel: 'Marcar ' + e[0] + ' como feito',
         verVideo: () => set({ exAberto: aberto ? null : key }),
         toggle: () => { const nd = Object.assign({}, this.state.exDone); nd[key] = !done; set({ exDone: nd }); } };
@@ -1802,7 +2229,10 @@ class VersaApp extends DCLogic {
 
     const subs = {
       alimentacao: ['ALIMENTAÇÃO', 'Comer bem, sem neura', 'Siga a sua própria dieta ou use as sugestões de alimentação saudável da VERSA, com comida simples do dia a dia.'],
-      treino: ['TREINOS', 'Seu treino na academia', 'Use o treino que você já tem ou deixe a VERSA montar a sua semana. Todo treino termina com 30 minutos de cardio.'],
+      treino: ['TREINOS', (s.treinoLocal || (s.av && s.av.local)) === 'Em casa' ? 'Seu treino em casa' : 'Seu treino na academia', 'Use o treino que você já tem ou deixe a VERSA montar a sua semana. Todo treino termina com 30 minutos de cardio.'],
+      lembretes: ['LEMBRETES', 'Eu te lembro', 'Pílula, remédio, água e vitamina na hora certa. Você só precisa cuidar de você.'],
+      evolucao: ['MINHA EVOLUÇÃO', 'Seu caminho até aqui', 'Medidas e fotos só suas. O peso é opcional: cada corpo tem o seu tempo.'],
+      privacidade: ['PRIVACIDADE', 'Seus dados, suas regras', 'Tudo o que você conta para a VERSA é seu. Aqui você vê o que guardamos e pode apagar quando quiser.'],
       avaliacao: ['AVALIAÇÃO INICIAL', 'Quero te conhecer', 'Leva 2 minutos. Assim a VERSA cuida de você do jeito certo, no seu ritmo.'],
       ciclo: ['CICLO MENSTRUAL', 'Seu ciclo, seu ritmo', 'Acompanhe a menstruação, o período fértil e a ovulação, com dicas para cada fase.'],
       encerrar: ['ENCERRAMENTO DO DIA', 'Como foi o seu dia?', 'Sem cobrança, tá? É só um momento para olhar o seu dia com carinho.'],
@@ -1875,7 +2305,8 @@ class VersaApp extends DCLogic {
       pensandoTexto: ap0 ? apoioDica[ap0] : 'Faça sua avaliação inicial em 2 minutos. Assim eu entendo seus objetivos e onde você mais precisa de apoio.',
       pensandoBtn: ap0 ? 'Conversar sobre isso' : 'Fazer minha avaliação',
       pensandoAcao: ap0 ? () => set({ tab: 'chat', sub: null, topic: apoioTopic[ap0] || 'Bem-estar' }) : () => set({ tab: 'perfil', sub: 'avaliacao' }),
-      menuPerfil: ['Dados pessoais', 'Lembretes e notificações', 'Preferências alimentares', 'Privacidade'],
+      menuPerfil: [['Minha avaliação', () => set({ tab: 'perfil', sub: 'avaliacao' })], ['Minha evolução', () => set({ tab: 'inicio', sub: 'evolucao', evolForm: null, fotoAberta: null })],
+        ['Lembretes', () => set({ tab: 'inicio', sub: 'lembretes', lembForm: null })], ['Privacidade e meus dados', () => set({ tab: 'perfil', sub: 'privacidade', privConfirma: false, privMsg: '' })]].map((m) => ({ label: m[0], open: m[1] })),
       voltar: () => set({ sub: null }), subKicker: sd[0], subTitle: sd[1], subIntro: sd[2],
       copos, aguaTxt: (s.days[s.d].agua * 250 / 1000).toFixed(2).replace('.', ',') + ' L de 2 L',
       alimModos, alimSugestao: s.alimModo === 'sugestao', alimPropria: s.alimModo === 'propria', kcalOps, refeicoes,
@@ -1883,8 +2314,15 @@ class VersaApp extends DCLogic {
       salvarDieta: () => updDay(s.d, 'dietaSalva', () => true), editarDieta: () => updDay(s.d, 'dietaSalva', () => false),
       treinoModos, diaLongo: semLongo[s.d], treinoMontado: s.treinoModo === 'montado', treinoProprio: s.treinoModo === 'proprio',
       treinoKicker: (s.d === hojeIdx ? 'HOJE · ' : '') + semLongo[s.d].toUpperCase(),
-      treinoTitulo: dp ? 'Treino de ' + dp[0].toLowerCase() : 'Dia de descanso',
-      treinoTags: dp ? ['Academia', 'Musculação ~50 min', '+ 30 min de cardio'] : ['Descanso ativo'],
+      treinoTitulo: dp ? (leve ? 'Treino leve de ' : 'Treino de ') + dp[0].toLowerCase() : 'Dia de descanso',
+      treinoTags: dp ? (leve ? ['Versão leve', 'Respeitando seu ciclo', '+ 30 min de cardio leve'] : emCasa ? ['Em casa', 'Circuito de ~20 min', '+ 30 min de cardio'] : ['Academia', 'Musculação ~50 min', '+ 30 min de cardio']) : ['Descanso ativo'],
+      treinoLocais: ['Academia', 'Em casa'].map((l) => Object.assign({ label: l === 'Em casa' ? 'Treinar em casa' : 'Na academia', on: local === l, pick: () => set({ treinoLocal: l, exAberto: null }) }, pill2(local === l))),
+      treinoCasaDica: emCasa && !!dp, treinoCasaTxt: 'Faça em circuito: um exercício atrás do outro, descanse 1 minuto e repita tudo 3 vezes. Leva uns 20 minutos. Só precisa de uma mochila com livros e garrafas de água.',
+      treinoLeveOn: faseLeve && !!dp, treinoLeveAtivo: leve,
+      treinoLeveTxt: leve ? 'Hoje deixei seu treino mais leve porque ' + motivoLeve + ': uma série a menos, carga menor e cardio tranquilo. Escute seu corpo.' : 'Você escolheu o treino normal hoje. Se sentir dor ou cansaço, pode voltar para a versão leve.',
+      treinoLeveBtn: leve ? 'Estou bem, quero o treino normal' : 'Voltar para a versão leve',
+      treinoLeveTroca: () => set({ treinoNormalEm: leve ? hkT : '' }),
+      treinoCicloDica: cv.cicloTreinoMostra && !faseLeve,
       diaDescanso: !dp, diaTreino: !!dp, exercicios, exResumo: exFeitos + ' de ' + exList.length + ' feitos',
       meuTreinoLabel: 'Treino de ' + semLongo[s.d], meuTreinoTexto: s.meuTreino[s.d],
       onMeuTreino: (e) => { const nt = this.state.meuTreino.slice(); nt[this.state.d] = e.target.value; set({ meuTreino: nt, treinoSalvoMsg: false }); },
@@ -1947,7 +2385,7 @@ class VersaApp extends DCLogic {
           '<input id="bvNome" autocomplete="given-name" placeholder="Como você gosta de ser chamada?" maxlength="60" value="' + esc(resp.nome) + '">' +
           '<input id="bvEmail" type="email" autocomplete="email" inputmode="email" placeholder="Seu e-mail" value="' + esc(resp.email) + '">' +
           '<input id="bvSenha" type="password" autocomplete="new-password" placeholder="Crie uma senha (mínimo 6)" value="' + esc(resp.senha) + '">' +
-          '<label class="vw-ok"><input type="checkbox" id="bvAceite"' + (resp.aceite ? ' checked' : '') + '><span>Concordo que a VERSA guarde meus dados, inclusive informações de saúde como ciclo, humor e treinos, só para me acompanhar. Posso pedir para apagar quando quiser.</span></label>' +
+          '<label class="vw-ok"><input type="checkbox" id="bvAceite"' + (resp.aceite ? ' checked' : '') + '><span>Concordo que a VERSA guarde meus dados, inclusive informações de saúde como ciclo, humor e treinos, só para me acompanhar. Posso apagar tudo quando quiser, em Perfil. <a href="privacidade.html" target="_blank" rel="noopener" style="color:#6B2737">Ler a política de privacidade</a></span></label>' +
           '<p class="vw-msg" id="bvMsg">' + esc(msgConta) + '</p>';
       },
       ok: function () {
@@ -2046,6 +2484,11 @@ class VersaApp extends DCLogic {
     sb.from('perfis').upsert({ id: sessao.user.id, email: sessao.user.email, nome: (o && o.av && o.av.nome) || null, dados: o || {}, atualizado_em: agora, ultimo_acesso: agora }).then(function () {}, function () {});
     sincronizarLembretes(o);
   }
+  function textoLemb(x) {
+    var t = { pilula: ['Hora da pílula 💊', 'Tomou? Marque na VERSA.'], agua: ['Hora de beber água 💧', 'Um copo agora. Seu corpo agradece.'],
+      remedio: ['Hora do remédio: ' + x.nome, 'Tomou? Marque na VERSA.'], vitamina: ['Hora da vitamina 🌿', x.nome], outro: [x.nome, 'Lembrete da VERSA'] }[x.tipo] || [x.nome, 'Lembrete da VERSA'];
+    return { titulo: t[0], corpo: t[1] };
+  }
   /* ---------- Lembretes com o app fechado (aviso do servidor) ---------- */
   var FN_PUSH = SB_URL + '/functions/v1/versa-lembretes';
   function pushAtivo() { try { return !!sessao && localStorage.getItem('versa:push') === sessao.user.id; } catch (e) { return false; } }
@@ -2094,7 +2537,19 @@ class VersaApp extends DCLogic {
         });
       }
     }
-    var sig = JSON.stringify(lista.map(function (x) { return x.quando + x.tag; }));
+    (o.lembs || []).forEach(function (x) {
+      if (!x || x.ativo === false || !o.lembretes) return;
+      var tx = textoLemb(x);
+      for (var i = 0; i < 14; i++) {
+        var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + i);
+        (x.horas || []).forEach(function (h) {
+          var p = h.split(':'); var t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), +p[0], +p[1]).getTime();
+          if (t <= agora + 30000) return;
+          lista.push({ quando: new Date(t).toISOString(), titulo: tx.titulo, corpo: tx.corpo, tag: 'lemb-' + x.id + '-' + chave(d) + '-' + h });
+        });
+      }
+    });
+    var sig = JSON.stringify(lista.map(function (x) { return x.quando + x.tag + x.titulo; }));
     try { if (localStorage.getItem('versa:lembSig') === sig) return; } catch (e) {}
     var uid = sessao.user.id;
     lembOcupado = true;
@@ -2144,6 +2599,27 @@ class VersaApp extends DCLogic {
         location.reload();
       });
     }, 800);
+  };
+  function apagarTudoLocal() {
+    window.versaApagando = true;
+    try {
+      [versaStoreKey, 'versa:onboard', 'versa:avisados', 'versa:push', 'versa:lembSig', 'versa:instalarDepois'].forEach(function (k) { localStorage.removeItem(k); });
+      sessionStorage.removeItem('versa:sync');
+    } catch (e) {}
+    try { indexedDB.deleteDatabase('versa-fotos'); } catch (e) {}
+  }
+  window.versaExcluirConta = function () {
+    clearTimeout(timerEnvio);
+    window.versaOnSave = function () {};
+    if (!sb || !sessao) { apagarTudoLocal(); setTimeout(function () { location.reload(); }, 300); return Promise.resolve(''); }
+    return desligarPush().then(function () { return sb.rpc('versa_excluir_conta'); }).then(function (r) {
+      if (r && r.error) throw r.error;
+      return sb.auth.signOut().catch(function () {});
+    }).then(function () {
+      apagarTudoLocal(); setTimeout(function () { location.reload(); }, 300); return 'Pronto. Sua conta e seus dados foram apagados.';
+    }).catch(function (e) {
+      return 'Não consegui apagar agora. Confira a internet e tente de novo.' + (e && e.message ? ' (' + e.message + ')' : '');
+    });
   };
   function contaOk(sess) {
     sessao = sess; window.versaContaEmail = sess.user.email || ''; app.setState({});
@@ -2288,6 +2764,15 @@ class VersaApp extends DCLogic {
         env[id] = Date.now(); mudou = true;
       }
     });
+    var tom = (st.tomadas || {})[k] || {};
+    (st.lembs || []).forEach(function (x) {
+      if (!x || x.ativo === false || tom[x.id]) return;
+      (x.horas || []).forEach(function (h) {
+        var p = h.split(':'); var t = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate(), +p[0], +p[1]);
+        var falta = (t - agora) / 60000, id = 'lemb-' + x.id + '-' + k + '-' + h;
+        if (falta <= 0 && falta > -3 && !env[id]) { var tx = textoLemb(x); avisar(tx.titulo, tx.corpo, id); env[id] = Date.now(); mudou = true; }
+      });
+    });
     if (mudou) {
       Object.keys(env).forEach(function (i) { if (Date.now() - env[i] > 3 * 864e5) delete env[i]; });
       try { localStorage.setItem('versa:avisados', JSON.stringify(env)); } catch (e) {}
@@ -2296,6 +2781,46 @@ class VersaApp extends DCLogic {
   setInterval(verificarLembretes, 20000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) verificarLembretes(); });
   setTimeout(verificarLembretes, 3000);
+
+  /* Fotos da evolução: ficam só no celular (IndexedDB) */
+  (function () {
+    var urls = [];
+    function db() {
+      return new Promise(function (ok, erro) {
+        var r = indexedDB.open('versa-fotos', 1);
+        r.onupgradeneeded = function () { r.result.createObjectStore('fotos', { keyPath: 'id' }); };
+        r.onsuccess = function () { ok(r.result); }; r.onerror = function () { erro(r.error); };
+      });
+    }
+    function tx(modo, fn) { return db().then(function (d) { return new Promise(function (ok, erro) { var t = d.transaction('fotos', modo); var res = fn(t.objectStore('fotos')); t.oncomplete = function () { ok(res && res.result); }; t.onerror = function () { erro(t.error); }; }); }); }
+    function carregar() {
+      return tx('readonly', function (st) { return st.getAll(); }).then(function (lista) {
+        urls.forEach(function (u) { URL.revokeObjectURL(u); }); urls = [];
+        app.setState({ fotos: (lista || []).map(function (f) { var u = URL.createObjectURL(f.blob); urls.push(u); return { id: f.id, data: f.data, url: u }; }) });
+      }).catch(function () {});
+    }
+    function reduzir(arquivo) {
+      return new Promise(function (ok, erro) {
+        var img = new Image(), u = URL.createObjectURL(arquivo);
+        img.onload = function () {
+          var max = 1100, w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, max / Math.max(w, h));
+          var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+          c.toBlob(function (b) { b ? ok(b) : erro(new Error('foto')); }, 'image/jpeg', 0.82);
+        };
+        img.onerror = function () { URL.revokeObjectURL(u); erro(new Error('foto')); };
+        img.src = u;
+      });
+    }
+    window.versaFotos = {
+      adicionar: function (arquivo) {
+        var d = new Date(), k = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+        return reduzir(arquivo).then(function (b) { return tx('readwrite', function (st) { return st.put({ id: 'f' + Date.now(), data: k, blob: b }); }); }).then(carregar).catch(function () {});
+      },
+      apagar: function (id) { return tx('readwrite', function (st) { return st.delete(id); }).then(carregar).catch(function () {}); }
+    };
+    if (window.indexedDB) carregar();
+  })();
 
   /* Salvar compromissos no calendário do celular, com alarme 15 min antes */
   window.versaExportarAgenda = function (k, itens) {

@@ -143,7 +143,7 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
           '<input id="bvNome" autocomplete="given-name" placeholder="Como você gosta de ser chamada?" maxlength="60" value="' + esc(resp.nome) + '">' +
           '<input id="bvEmail" type="email" autocomplete="email" inputmode="email" placeholder="Seu e-mail" value="' + esc(resp.email) + '">' +
           '<input id="bvSenha" type="password" autocomplete="new-password" placeholder="Crie uma senha (mínimo 6)" value="' + esc(resp.senha) + '">' +
-          '<label class="vw-ok"><input type="checkbox" id="bvAceite"' + (resp.aceite ? ' checked' : '') + '><span>Concordo que a VERSA guarde meus dados, inclusive informações de saúde como ciclo, humor e treinos, só para me acompanhar. Posso pedir para apagar quando quiser.</span></label>' +
+          '<label class="vw-ok"><input type="checkbox" id="bvAceite"' + (resp.aceite ? ' checked' : '') + '><span>Concordo que a VERSA guarde meus dados, inclusive informações de saúde como ciclo, humor e treinos, só para me acompanhar. Posso apagar tudo quando quiser, em Perfil. <a href="privacidade.html" target="_blank" rel="noopener" style="color:#6B2737">Ler a política de privacidade</a></span></label>' +
           '<p class="vw-msg" id="bvMsg">' + esc(msgConta) + '</p>';
       },
       ok: function () {
@@ -242,6 +242,11 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
     sb.from('perfis').upsert({ id: sessao.user.id, email: sessao.user.email, nome: (o && o.av && o.av.nome) || null, dados: o || {}, atualizado_em: agora, ultimo_acesso: agora }).then(function () {}, function () {});
     sincronizarLembretes(o);
   }
+  function textoLemb(x) {
+    var t = { pilula: ['Hora da pílula 💊', 'Tomou? Marque na VERSA.'], agua: ['Hora de beber água 💧', 'Um copo agora. Seu corpo agradece.'],
+      remedio: ['Hora do remédio: ' + x.nome, 'Tomou? Marque na VERSA.'], vitamina: ['Hora da vitamina 🌿', x.nome], outro: [x.nome, 'Lembrete da VERSA'] }[x.tipo] || [x.nome, 'Lembrete da VERSA'];
+    return { titulo: t[0], corpo: t[1] };
+  }
   /* ---------- Lembretes com o app fechado (aviso do servidor) ---------- */
   var FN_PUSH = SB_URL + '/functions/v1/versa-lembretes';
   function pushAtivo() { try { return !!sessao && localStorage.getItem('versa:push') === sessao.user.id; } catch (e) { return false; } }
@@ -290,7 +295,19 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
         });
       }
     }
-    var sig = JSON.stringify(lista.map(function (x) { return x.quando + x.tag; }));
+    (o.lembs || []).forEach(function (x) {
+      if (!x || x.ativo === false || !o.lembretes) return;
+      var tx = textoLemb(x);
+      for (var i = 0; i < 14; i++) {
+        var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + i);
+        (x.horas || []).forEach(function (h) {
+          var p = h.split(':'); var t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), +p[0], +p[1]).getTime();
+          if (t <= agora + 30000) return;
+          lista.push({ quando: new Date(t).toISOString(), titulo: tx.titulo, corpo: tx.corpo, tag: 'lemb-' + x.id + '-' + chave(d) + '-' + h });
+        });
+      }
+    });
+    var sig = JSON.stringify(lista.map(function (x) { return x.quando + x.tag + x.titulo; }));
     try { if (localStorage.getItem('versa:lembSig') === sig) return; } catch (e) {}
     var uid = sessao.user.id;
     lembOcupado = true;
@@ -340,6 +357,27 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
         location.reload();
       });
     }, 800);
+  };
+  function apagarTudoLocal() {
+    window.versaApagando = true;
+    try {
+      [versaStoreKey, 'versa:onboard', 'versa:avisados', 'versa:push', 'versa:lembSig', 'versa:instalarDepois'].forEach(function (k) { localStorage.removeItem(k); });
+      sessionStorage.removeItem('versa:sync');
+    } catch (e) {}
+    try { indexedDB.deleteDatabase('versa-fotos'); } catch (e) {}
+  }
+  window.versaExcluirConta = function () {
+    clearTimeout(timerEnvio);
+    window.versaOnSave = function () {};
+    if (!sb || !sessao) { apagarTudoLocal(); setTimeout(function () { location.reload(); }, 300); return Promise.resolve(''); }
+    return desligarPush().then(function () { return sb.rpc('versa_excluir_conta'); }).then(function (r) {
+      if (r && r.error) throw r.error;
+      return sb.auth.signOut().catch(function () {});
+    }).then(function () {
+      apagarTudoLocal(); setTimeout(function () { location.reload(); }, 300); return 'Pronto. Sua conta e seus dados foram apagados.';
+    }).catch(function (e) {
+      return 'Não consegui apagar agora. Confira a internet e tente de novo.' + (e && e.message ? ' (' + e.message + ')' : '');
+    });
   };
   function contaOk(sess) {
     sessao = sess; window.versaContaEmail = sess.user.email || ''; app.setState({});
@@ -484,6 +522,15 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
         env[id] = Date.now(); mudou = true;
       }
     });
+    var tom = (st.tomadas || {})[k] || {};
+    (st.lembs || []).forEach(function (x) {
+      if (!x || x.ativo === false || tom[x.id]) return;
+      (x.horas || []).forEach(function (h) {
+        var p = h.split(':'); var t = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate(), +p[0], +p[1]);
+        var falta = (t - agora) / 60000, id = 'lemb-' + x.id + '-' + k + '-' + h;
+        if (falta <= 0 && falta > -3 && !env[id]) { var tx = textoLemb(x); avisar(tx.titulo, tx.corpo, id); env[id] = Date.now(); mudou = true; }
+      });
+    });
     if (mudou) {
       Object.keys(env).forEach(function (i) { if (Date.now() - env[i] > 3 * 864e5) delete env[i]; });
       try { localStorage.setItem('versa:avisados', JSON.stringify(env)); } catch (e) {}
@@ -492,6 +539,46 @@ body{background:#FAF5F1;-webkit-text-size-adjust:100%}
   setInterval(verificarLembretes, 20000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) verificarLembretes(); });
   setTimeout(verificarLembretes, 3000);
+
+  /* Fotos da evolução: ficam só no celular (IndexedDB) */
+  (function () {
+    var urls = [];
+    function db() {
+      return new Promise(function (ok, erro) {
+        var r = indexedDB.open('versa-fotos', 1);
+        r.onupgradeneeded = function () { r.result.createObjectStore('fotos', { keyPath: 'id' }); };
+        r.onsuccess = function () { ok(r.result); }; r.onerror = function () { erro(r.error); };
+      });
+    }
+    function tx(modo, fn) { return db().then(function (d) { return new Promise(function (ok, erro) { var t = d.transaction('fotos', modo); var res = fn(t.objectStore('fotos')); t.oncomplete = function () { ok(res && res.result); }; t.onerror = function () { erro(t.error); }; }); }); }
+    function carregar() {
+      return tx('readonly', function (st) { return st.getAll(); }).then(function (lista) {
+        urls.forEach(function (u) { URL.revokeObjectURL(u); }); urls = [];
+        app.setState({ fotos: (lista || []).map(function (f) { var u = URL.createObjectURL(f.blob); urls.push(u); return { id: f.id, data: f.data, url: u }; }) });
+      }).catch(function () {});
+    }
+    function reduzir(arquivo) {
+      return new Promise(function (ok, erro) {
+        var img = new Image(), u = URL.createObjectURL(arquivo);
+        img.onload = function () {
+          var max = 1100, w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, max / Math.max(w, h));
+          var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+          c.toBlob(function (b) { b ? ok(b) : erro(new Error('foto')); }, 'image/jpeg', 0.82);
+        };
+        img.onerror = function () { URL.revokeObjectURL(u); erro(new Error('foto')); };
+        img.src = u;
+      });
+    }
+    window.versaFotos = {
+      adicionar: function (arquivo) {
+        var d = new Date(), k = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+        return reduzir(arquivo).then(function (b) { return tx('readwrite', function (st) { return st.put({ id: 'f' + Date.now(), data: k, blob: b }); }); }).then(carregar).catch(function () {});
+      },
+      apagar: function (id) { return tx('readwrite', function (st) { return st.delete(id); }).then(carregar).catch(function () {}); }
+    };
+    if (window.indexedDB) carregar();
+  })();
 
   /* Salvar compromissos no calendário do celular, com alarme 15 min antes */
   window.versaExportarAgenda = function (k, itens) {
